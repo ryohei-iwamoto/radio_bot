@@ -217,14 +217,18 @@ def generate_shorts_from_news(
     """
     ニュース記事リストから直接 Shorts スクリプトを生成。
     Shorts 単体パイプライン (12:00 / 18:00) 用。
-    スコア上位のニュースを1件使用。
+    使用済みトピックを除外してスコア上位1件を使用。
     """
     if not news_items:
         raise ValueError("ニュースが空です")
 
-    # スコア上位1件を選ぶ (フル実行済みの時間帯と被らないよう2番目以降も候補に)
-    sorted_news = sorted(news_items, key=lambda x: x.get("score", 0), reverse=True)
+    from processors.shorts_tracker import filter_unused_news, mark_used
+
+    # 使用済みを除外してからスコア順に並べる
+    unused_news = filter_unused_news(news_items)
+    sorted_news = sorted(unused_news, key=lambda x: x.get("score", 0), reverse=True)
     item = sorted_news[0]
+    logger.info(f"未使用ニュース {len(unused_news)}/{len(news_items)} 件から選択: {item.get('title', '')[:50]}")
 
     content = (item.get("article_content") or item.get("summary") or "")[:600]
     prompt = _SHORTS_FROM_NEWS_TEMPLATE.format(
@@ -265,6 +269,9 @@ def generate_shorts_from_news(
     data.setdefault("shorts_script", "")
     data.setdefault("shorts_title", "【テック速報】今日のITニュース")
     data.setdefault("image_prompts", _DEFAULT_IMAGE_PROMPTS)
+
+    # 使用済みとして記録
+    mark_used(item.get("url", ""), item.get("title", ""))
 
     logger.info(f"Shorts スクリプト生成完了: '{data['shorts_title']}'")
     return data

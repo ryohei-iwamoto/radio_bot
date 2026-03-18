@@ -12,7 +12,10 @@ from datetime import datetime
 logger = logging.getLogger(__name__)
 
 # Google APIのスコープ
-SCOPES = ["https://www.googleapis.com/auth/youtube.upload"]
+SCOPES = [
+    "https://www.googleapis.com/auth/youtube.upload",
+    "https://www.googleapis.com/auth/youtube.force-ssl",  # コメント投稿用
+]
 API_SERVICE_NAME = "youtube"
 API_VERSION = "v3"
 TOKEN_FILE = "youtube_token.json"
@@ -70,6 +73,8 @@ def upload_video(
     privacy_status: str = "public",
     thumbnail_path: Optional[str] = None,
     client_secrets_file: str = "client_secrets.json",
+    chapters: Optional[list] = None,
+    podcast_url: str = "",
 ) -> dict:
     """
     YouTubeに動画をアップロード
@@ -102,7 +107,7 @@ def upload_video(
     body = {
         "snippet": {
             "title": title[:100],  # YouTube最大100文字
-            "description": _build_description(description),
+            "description": _build_description(description, chapters=chapters, podcast_url=podcast_url),
             "tags": tags[:500],    # タグ最大500文字
             "categoryId": category_id,
             "defaultLanguage": "ja",
@@ -162,23 +167,55 @@ def upload_video(
     }
 
 
-def _build_description(base_description: str) -> str:
-    """YouTube概要欄を構築 (SEO + 固定文言)"""
-    fixed_footer = """
+def _build_description(base_description: str, chapters: Optional[list] = None, podcast_url: str = "") -> str:
+    """YouTube概要欄を構築 (チャプター + SEO + 固定文言)"""
+    chapters_text = ""
+    if chapters:
+        chapters_text = "\n⏱️ チャプター\n"
+        for ch in chapters:
+            chapters_text += f"{ch['time']} {ch['title']}\n"
 
+    podcast_text = ""
+    if podcast_url:
+        podcast_text = f"\n🎙️ Podcast (Spotify): {podcast_url}\n"
+
+    fixed_footer = f"""
+{chapters_text}{podcast_text}
 ━━━━━━━━━━━━━━━━━━━━━━━
-🔔 チャンネル登録 & 通知をONにして、最新情報を毎日キャッチ！
+🔔 チャンネル登録 & 通知をONにして最新テック情報をキャッチ！
 
 📌 このチャンネルについて
-テック速報は、毎日最新のテクノロジー・IT・投資ニュースを
-ラジオ感覚で聴けるチャンネルです。
+テック速報は、AI・IT・テクノロジーの最新ニュースを
+ラジオ感覚で毎日お届けするチャンネルです。
 
-⚡ 毎朝7時に更新！
+⚡ 毎朝5時に更新！
 ━━━━━━━━━━━━━━━━━━━━━━━
 
-#AI #テック #投資 #ニュース #副業 #お金 #テクノロジー #ITニュース
+#AI #テック速報 #ITニュース #テクノロジー #生成AI
 """
     return base_description + fixed_footer
+
+
+def post_comment(client_secrets_file: str, video_id: str, comment_text: str) -> bool:
+    """動画にコメントを投稿する (Shorts→メイン動画への誘導用)"""
+    try:
+        youtube = get_authenticated_service(client_secrets_file)
+        youtube.commentThreads().insert(
+            part="snippet",
+            body={
+                "snippet": {
+                    "videoId": video_id,
+                    "topLevelComment": {
+                        "snippet": {"textOriginal": comment_text}
+                    },
+                }
+            },
+        ).execute()
+        logger.info(f"コメント投稿完了: {video_id}")
+        return True
+    except Exception as e:
+        logger.warning(f"コメント投稿失敗 (影響なし): {e}")
+        return False
 
 
 def simulate_upload(

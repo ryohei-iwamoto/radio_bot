@@ -82,8 +82,7 @@ class Config:
     youtube_category_id: str = "28"  # 28=Science & Technology
     youtube_privacy: str = "public"  # public / private / unlisted
     youtube_tags: List[str] = field(default_factory=lambda: [
-        "AI", "テック速報", "ITニュース", "人工知能", "テクノロジー",
-        "最新情報", "ChatGPT", "生成AI", "テック", "IT", "ニュース"
+        "AI", "テック速報", "ITニュース", "生成AI", "テクノロジー", "ChatGPT"
     ])
 
     # ===== Shorts 設定 =====
@@ -96,6 +95,18 @@ class Config:
     main_run_time: str = "05:00"
     # Shorts のみ: 1日2回 (メイン動画は生成しない)
     shorts_only_times: List[str] = field(default_factory=lambda: ["12:00", "18:00"])
+
+    # ===== Podcast (Spotify for Podcasters) 設定 =====
+    podcast_enabled: bool = field(default_factory=lambda: os.getenv("PODCAST_ENABLED", "true").lower() == "true")
+    r2_access_key_id: str = field(default_factory=lambda: os.getenv("R2_ACCESS_KEY_ID", ""))
+    r2_secret_access_key: str = field(default_factory=lambda: os.getenv("R2_SECRET_ACCESS_KEY", ""))
+    r2_endpoint: str = field(default_factory=lambda: os.getenv("R2_ENDPOINT", ""))
+    r2_bucket: str = field(default_factory=lambda: os.getenv("R2_BUCKET", "radio"))
+    r2_public_url: str = field(default_factory=lambda: os.getenv("R2_PUBLIC_URL", ""))
+    podcast_title: str = "テック速報ラジオ"
+    podcast_description: str = "AI・IT・テクノロジーの最新ニュースをラジオ感覚で毎日お届け。毎朝5時更新。"
+    podcast_email: str = field(default_factory=lambda: os.getenv("PODCAST_EMAIL", ""))
+    podcast_cover_url: str = field(default_factory=lambda: os.getenv("PODCAST_COVER_URL", ""))
 
     # ===== LINE通知設定 =====
     line_channel_access_token: str = field(default_factory=lambda: os.getenv("LINE_CHANNEL_ACCESS_TOKEN", ""))

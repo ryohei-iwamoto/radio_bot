@@ -24,7 +24,8 @@ from processors.summarizer import enrich_news
 from processors.script_writer import generate_radio_script, get_full_script_text
 from generators.tts_generator import generate_audio
 from generators.video_generator import generate_video, create_thumbnail
-from uploaders.youtube_uploader import upload_video, simulate_upload
+from uploaders.youtube_uploader import upload_video, simulate_upload, post_comment
+from uploaders.podcast_uploader import upload_episode as upload_podcast_episode
 from processors.shorts_script_writer import generate_shorts_script, generate_shorts_from_news
 from generators.shorts_video_generator import generate_shorts_video
 
@@ -38,6 +39,27 @@ logging.basicConfig(
     ],
 )
 logger = logging.getLogger(__name__)
+
+
+def _calc_chapters(script_data: dict, total_duration: float) -> list:
+    """音声長とセグメントからYouTubeチャプターリストを生成"""
+    segments = script_data.get("segments", [])
+    intro_duration = 30.0
+    outro_duration = 30.0
+    segment_duration = (total_duration - intro_duration - outro_duration) / max(len(segments), 1)
+
+    def fmt(t: float) -> str:
+        m, s = int(t // 60), int(t % 60)
+        return f"{m}:{s:02d}"
+
+    chapters = [{"time": "0:00", "title": "🎙️ イントロ"}]
+    t = intro_duration
+    for i, seg in enumerate(segments, 1):
+        headline = seg.get("headline", f"トピック{i}")[:25]
+        chapters.append({"time": fmt(t), "title": f"📰 {headline}"})
+        t += segment_duration
+    chapters.append({"time": fmt(total_duration - outro_duration), "title": "🔚 まとめ・エンディング"})
+    return chapters
 
 
 def collect_all_news() -> list:
@@ -194,6 +216,20 @@ def run_pipeline(
     )
     result["audio_path"] = audio_path
 
+    # 音声長を取得してチャプターを計算
+    import subprocess as _sp
+    _dur = _sp.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", audio_path],
+        capture_output=True, text=True,
+    )
+    try:
+        _audio_duration = float(_dur.stdout.strip())
+        chapters = _calc_chapters(script_data, _audio_duration)
+        logger.info(f"チャプター生成: {len(chapters)}件")
+    except Exception:
+        chapters = None
+
     # ===== STEP 5: サムネイル生成 =====
     logger.info("\n[STEP 5] サムネイル生成")
     thumbnail_path = os.path.join(output_dir, "thumbnail.jpg")
@@ -241,16 +277,44 @@ def run_pipeline(
             privacy_status=config.youtube_privacy,
             thumbnail_path=thumbnail_path,
             client_secrets_file=config.youtube_client_secrets_file,
+            chapters=chapters,
+            podcast_url=config.r2_public_url.rstrip("/") + "/feed.xml" if config.r2_public_url else "",
         )
 
         result["youtube"] = upload_result
-        logger.info(f"YouTube URL: {upload_result.get('url', '')}")
+        main_video_url = upload_result.get("url", "")
+        logger.info(f"YouTube URL: {main_video_url}")
     else:
+        main_video_url = ""
         logger.info("\n[STEP 7] YouTubeアップロード スキップ")
 
-    # ===== STEP 8: Shorts 生成 & アップロード =====
+    # ===== STEP 8: Podcast (Spotify) アップロード =====
+    if config.podcast_enabled and config.r2_access_key_id:
+        logger.info("\n[STEP 8] Podcast アップロード (Spotify for Podcasters)")
+        try:
+            podcast_result = upload_podcast_episode(
+                audio_path=audio_path,
+                title=script_data.get("title", f"テック速報 {date_str}"),
+                description=script_data.get("description", ""),
+                episode_num=episode_num,
+                endpoint=config.r2_endpoint,
+                access_key=config.r2_access_key_id,
+                secret_key=config.r2_secret_access_key,
+                bucket=config.r2_bucket,
+                public_url=config.r2_public_url,
+                podcast_title=config.podcast_title,
+                podcast_description=config.podcast_description,
+                podcast_email=config.podcast_email,
+                podcast_cover_url=config.podcast_cover_url,
+            )
+            result["podcast"] = podcast_result
+            logger.info(f"Podcast RSS: {podcast_result['feed_url']}")
+        except Exception as e:
+            logger.error(f"Podcast アップロード失敗 (メイン動画には影響なし): {e}")
+
+    # ===== STEP 9: Shorts 生成 & アップロード =====
     if config.generate_shorts:
-        logger.info("\n[STEP 8] Shorts 生成")
+        logger.info("\n[STEP 9] Shorts 生成")
         try:
             # スクリプト生成
             shorts_data = generate_shorts_script(
@@ -283,22 +347,36 @@ def run_pipeline(
 
             # YouTube アップロード
             if not skip_upload:
-                shorts_title = shorts_data["shorts_title"] + " #Shorts"
-                shorts_desc  = (
-                    shorts_data.get("shorts_script", "")
-                    + "\n\n#Shorts #テック速報 #AI #ITニュース #テクノロジー"
+                shorts_title = shorts_data["shorts_title"][:45] + " #Shorts"
+                hook  = shorts_data.get("shorts_hook", "")
+                script = shorts_data.get("shorts_script", "")
+                main_link = f"\n\n▶ フル動画はこちら → {main_video_url}" if main_video_url else ""
+                shorts_desc = (
+                    f"{hook}\n\n{script}{main_link}\n\n"
+                    "#Shorts #テック速報 #AI #ITニュース #テクノロジー #生成AI"
                 )
                 shorts_upload = upload_func(
                     video_path=shorts_video_path,
                     title=shorts_title[:100],
                     description=shorts_desc,
-                    tags=config.youtube_tags + ["Shorts", "ショート動画"],
+                    tags=["AI", "テック速報", "ITニュース", "Shorts", "生成AI", "テクノロジー"],
                     category_id=config.youtube_category_id,
                     privacy_status=config.youtube_privacy,
                     client_secrets_file=config.youtube_client_secrets_file,
                 )
                 result["shorts_youtube"] = shorts_upload
                 logger.info(f"Shorts YouTube URL: {shorts_upload.get('url', '')}")
+
+                # Shorts にメイン動画への誘導コメントを投稿
+                if main_video_url and not simulate:
+                    shorts_video_id = shorts_upload.get("video_id", "")
+                    if shorts_video_id:
+                        comment_text = (
+                            f"▶ この話の詳細解説はこちら！\n{main_video_url}\n\n"
+                            "チャンネル登録 & 通知ONで毎朝5時の最新テックニュースをゲット🔔"
+                        )
+                        post_comment(config.youtube_client_secrets_file, shorts_video_id, comment_text)
+                        logger.info("Shorts誘導コメント投稿完了")
 
         except Exception as e:
             logger.error(f"Shorts 生成失敗 (メイン動画には影響なし): {e}")
@@ -392,16 +470,18 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
     if not skip_upload:
         logger.info("\n[STEP 6] YouTube アップロード")
         upload_func = simulate_upload if simulate else upload_video
-        title = shorts_data["shorts_title"] + " #Shorts"
-        desc  = (
-            shorts_data.get("shorts_script", "")
-            + "\n\n#Shorts #テック速報 #AI #ITニュース #テクノロジー"
+        title  = shorts_data["shorts_title"][:45] + " #Shorts"
+        hook   = shorts_data.get("shorts_hook", "")
+        script = shorts_data.get("shorts_script", "")
+        desc   = (
+            f"{hook}\n\n{script}\n\n"
+            "#Shorts #テック速報 #AI #ITニュース #テクノロジー #生成AI"
         )
         upload_result = upload_func(
             video_path=video_path,
             title=title[:100],
             description=desc,
-            tags=config.youtube_tags + ["Shorts", "ショート動画"],
+            tags=["AI", "テック速報", "ITニュース", "Shorts", "生成AI", "テクノロジー"],
             category_id=config.youtube_category_id,
             privacy_status=config.youtube_privacy,
             client_secrets_file=config.youtube_client_secrets_file,
@@ -425,19 +505,31 @@ def main():
     parser.add_argument("--skip-upload", action="store_true", help="アップロードをスキップ")
     parser.add_argument("--output-dir", type=str, help="出力ディレクトリ")
     parser.add_argument("--episode", type=int, help="エピソード番号")
+    parser.add_argument("--shorts", action="store_true", help="Shorts動画のみ生成・投稿 (メイン動画はスキップ)")
     args = parser.parse_args()
 
-    result = run_pipeline(
-        simulate=args.simulate,
-        output_dir=args.output_dir,
-        episode_num=args.episode,
-        skip_upload=args.skip_upload,
-    )
+    if args.shorts:
+        result = run_shorts_pipeline(
+            simulate=args.simulate,
+            skip_upload=args.skip_upload,
+        )
+    else:
+        result = run_pipeline(
+            simulate=args.simulate,
+            output_dir=args.output_dir,
+            episode_num=args.episode,
+            skip_upload=args.skip_upload,
+        )
 
     if result["status"] == "success":
-        print(f"\n✅ 成功! 動画: {result.get('video_path', '')}")
-        if "youtube" in result:
-            print(f"📺 YouTube: {result['youtube'].get('url', '')}")
+        if args.shorts:
+            print(f"\n✅ Shorts完了! 動画: {result.get('shorts_video_path', '')}")
+            if "shorts_youtube" in result:
+                print(f"📱 Shorts URL: {result['shorts_youtube'].get('url', '')}")
+        else:
+            print(f"\n✅ 成功! 動画: {result.get('video_path', '')}")
+            if "youtube" in result:
+                print(f"📺 YouTube: {result['youtube'].get('url', '')}")
         sys.exit(0)
     else:
         print(f"\n❌ 失敗: {result.get('error', '不明なエラー')}")
