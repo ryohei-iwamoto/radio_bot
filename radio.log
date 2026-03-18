@@ -1,0 +1,955 @@
+2026-03-17 01:27:19,404 [INFO] __main__: 手動実行モード
+2026-03-17 01:27:19,405 [INFO] main: ==================================================
+2026-03-17 01:27:19,405 [INFO] main:   エピソード #0001  2026年03月17日
+2026-03-17 01:27:19,405 [INFO] main: ==================================================
+2026-03-17 01:27:19,405 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:27:19,406 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:27:20,245 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:27:20,248 [INFO] main: HN: 20件
+2026-03-17 01:27:20,248 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:27:20,788 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:27:21,775 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:27:22,715 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:27:23,589 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:27:25,294 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:27:26,695 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:27:27,197 [INFO] main: RSS: 20件
+2026-03-17 01:27:27,197 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:27:27,884 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:27:28,386 [INFO] main: Trends: 0件
+2026-03-17 01:27:28,386 [INFO] main: 総取得件数: 40件
+2026-03-17 01:27:28,386 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:27:31,211 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:27:31,211 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:27:54,989 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 01:27:54,993 [INFO] processors.script_writer: スクリプト生成完了: '驚愕！メタデータ監視強化で私たちのプライバシーはどうなる？【ITニュース】'
+2026-03-17 01:27:54,995 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 01:27:54,995 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 01:27:54,997 [INFO] generators.tts_generator: 音声セグメント数: 15
+2026-03-17 01:28:11,601 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 01:28:21,721 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (666.0秒 / 11.1分)
+2026-03-17 01:28:21,729 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 01:28:21,788 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 01:28:21,790 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 01:28:21,790 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 01:28:21,791 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 01:28:21,921 [INFO] generators.video_generator: 音声長: 666.0秒 (11.1分)
+2026-03-17 01:33:10,087 [INFO] __main__: 手動実行モード
+2026-03-17 01:33:10,088 [INFO] main: ==================================================
+2026-03-17 01:33:10,088 [INFO] main:   エピソード #0001  2026年03月17日
+2026-03-17 01:33:10,088 [INFO] main: ==================================================
+2026-03-17 01:33:10,089 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:33:10,089 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:33:15,485 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:33:15,487 [INFO] main: HN: 20件
+2026-03-17 01:33:15,487 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:33:15,988 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:33:16,852 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:33:17,737 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:33:18,680 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:33:20,277 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:33:21,616 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:33:22,117 [INFO] main: RSS: 20件
+2026-03-17 01:33:22,117 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:33:22,724 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:33:23,226 [INFO] main: Trends: 0件
+2026-03-17 01:33:23,226 [INFO] main: 総取得件数: 40件
+2026-03-17 01:33:23,227 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:33:26,103 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:33:26,104 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:33:57,773 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 01:33:57,777 [INFO] processors.script_writer: スクリプト生成完了: '衝撃！カナダの監視法が再び登場【ITニュース】'
+2026-03-17 01:33:57,778 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 01:33:57,778 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 01:33:57,781 [INFO] generators.tts_generator: 音声セグメント数: 19
+2026-03-17 01:34:07,091 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 01:34:11,644 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (170.5秒 / 2.8分)
+2026-03-17 01:34:11,652 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 01:34:11,695 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 01:34:11,696 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 01:34:11,696 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 01:34:11,696 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 01:34:11,794 [INFO] generators.video_generator: 音声長: 170.5秒 (2.8分)
+2026-03-17 01:37:11,908 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 01:37:11,909 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 01:37:11,909 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 衝撃！カナダの監視法が再び登場【ITニュース】
+2026-03-17 01:37:11,909 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 01:37:11,910 [INFO] uploaders.youtube_uploader:   タグ: ITニュース, カナダ, 監視法, ポリマーケット, イラン
+2026-03-17 01:37:11,910 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 01:37:11,911 [INFO] main: 
+==================================================
+2026-03-17 01:37:11,911 [INFO] main:   完了！エピソード #0001
+2026-03-17 01:37:11,911 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 01:37:11,912 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 01:37:11,912 [INFO] main: ==================================================
+
+2026-03-17 01:37:33,702 [INFO] __main__: 手動実行モード
+2026-03-17 01:37:33,703 [INFO] main: ==================================================
+2026-03-17 01:37:33,703 [INFO] main:   エピソード #0002  2026年03月17日
+2026-03-17 01:37:33,704 [INFO] main: ==================================================
+2026-03-17 01:37:33,704 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:37:33,704 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:37:35,398 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:37:35,401 [INFO] main: HN: 20件
+2026-03-17 01:37:35,402 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:37:35,824 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:37:36,685 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:37:37,550 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:37:38,476 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:37:40,188 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:37:41,679 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:37:42,180 [INFO] main: RSS: 20件
+2026-03-17 01:37:42,180 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:37:42,936 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:37:43,437 [INFO] main: Trends: 0件
+2026-03-17 01:37:43,437 [INFO] main: 総取得件数: 40件
+2026-03-17 01:37:43,437 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:37:46,855 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:37:46,855 [INFO] processors.script_writer: ANTHROPIC APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:37:49,435 [INFO] httpx: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 400 Bad Request"
+2026-03-17 01:39:38,099 [INFO] __main__: 手動実行モード
+2026-03-17 01:39:38,100 [INFO] main: ==================================================
+2026-03-17 01:39:38,100 [INFO] main:   エピソード #0002  2026年03月17日
+2026-03-17 01:39:38,100 [INFO] main: ==================================================
+2026-03-17 01:39:38,100 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:39:38,101 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:39:38,900 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:39:38,903 [INFO] main: HN: 20件
+2026-03-17 01:39:38,903 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:39:39,331 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:39:40,209 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:39:41,125 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:39:42,073 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:39:43,369 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:39:44,919 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:39:45,421 [INFO] main: RSS: 20件
+2026-03-17 01:39:45,421 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:39:46,192 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:39:46,693 [INFO] main: Trends: 0件
+2026-03-17 01:39:46,693 [INFO] main: 総取得件数: 40件
+2026-03-17 01:39:46,693 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:40:01,760 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:40:01,761 [INFO] processors.script_writer: ANTHROPIC APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:40:04,268 [INFO] httpx: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 400 Bad Request"
+2026-03-17 01:41:45,227 [INFO] __main__: 手動実行モード
+2026-03-17 01:41:45,228 [INFO] main: ==================================================
+2026-03-17 01:41:45,228 [INFO] main:   エピソード #0002  2026年03月17日
+2026-03-17 01:41:45,228 [INFO] main: ==================================================
+2026-03-17 01:41:45,229 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:41:45,229 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:41:46,012 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:41:46,014 [INFO] main: HN: 20件
+2026-03-17 01:41:46,014 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:41:46,392 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:41:47,283 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:41:48,223 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:41:49,167 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:41:50,483 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:41:51,823 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:41:52,324 [INFO] main: RSS: 20件
+2026-03-17 01:41:52,324 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:41:53,083 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:41:53,585 [INFO] main: Trends: 0件
+2026-03-17 01:41:53,585 [INFO] main: 総取得件数: 40件
+2026-03-17 01:41:53,586 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:41:56,472 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:41:56,473 [INFO] processors.script_writer: ANTHROPIC APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:41:58,921 [INFO] httpx: HTTP Request: POST https://api.anthropic.com/v1/messages "HTTP/1.1 400 Bad Request"
+2026-03-17 01:47:02,515 [INFO] __main__: 手動実行モード
+2026-03-17 01:47:02,516 [INFO] main: ==================================================
+2026-03-17 01:47:02,516 [INFO] main:   エピソード #0002  2026年03月17日
+2026-03-17 01:47:02,516 [INFO] main: ==================================================
+2026-03-17 01:47:02,517 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:47:02,517 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:47:03,349 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:47:03,351 [INFO] main: HN: 20件
+2026-03-17 01:47:03,351 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:47:03,715 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:47:04,592 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:47:05,518 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:47:06,451 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:47:07,784 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:47:09,141 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:47:09,643 [INFO] main: RSS: 20件
+2026-03-17 01:47:09,643 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:47:10,267 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:47:10,768 [INFO] main: Trends: 0件
+2026-03-17 01:47:10,768 [INFO] main: 総取得件数: 40件
+2026-03-17 01:47:10,769 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:47:19,343 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:47:19,344 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (7件のニュースを使用)
+2026-03-17 01:47:58,022 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 01:47:58,026 [INFO] processors.script_writer: スクリプト生成完了: '意外と知られてない! 最新ITニュースがあなたの生活に影響する理由'
+2026-03-17 01:47:58,027 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 01:47:58,028 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 01:47:58,030 [INFO] generators.tts_generator: 音声セグメント数: 41
+2026-03-17 01:48:17,014 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 01:48:26,796 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (258.6秒 / 4.3分)
+2026-03-17 01:48:26,806 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 01:48:26,848 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 01:48:26,849 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 01:48:26,850 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 01:48:26,850 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 01:48:26,992 [INFO] generators.video_generator: 音声長: 258.7秒 (4.3分)
+2026-03-17 01:53:20,994 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 01:53:20,995 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 01:53:20,995 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 意外と知られてない! 最新ITニュースがあなたの生活に影響する理由
+2026-03-17 01:53:20,995 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 01:53:20,996 [INFO] uploaders.youtube_uploader:   タグ: ITニュース, メタデータ監視, インターネット, プライバシー, ウェブページ
+2026-03-17 01:53:20,996 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 01:53:20,996 [INFO] main: 
+==================================================
+2026-03-17 01:53:20,997 [INFO] main:   完了！エピソード #0002
+2026-03-17 01:53:20,997 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 01:53:20,997 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 01:53:20,997 [INFO] main: ==================================================
+
+2026-03-17 01:55:43,305 [INFO] __main__: 手動実行モード
+2026-03-17 01:55:43,306 [INFO] main: ==================================================
+2026-03-17 01:55:43,306 [INFO] main:   エピソード #0003  2026年03月17日
+2026-03-17 01:55:43,306 [INFO] main: ==================================================
+2026-03-17 01:55:43,306 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:55:43,306 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:55:44,155 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:55:44,157 [INFO] main: HN: 20件
+2026-03-17 01:55:44,158 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:55:44,440 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:55:45,065 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:55:45,661 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:55:46,240 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:55:47,296 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:55:48,358 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:55:48,860 [INFO] main: RSS: 20件
+2026-03-17 01:55:48,860 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:55:49,158 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:55:49,658 [INFO] main: Trends: 0件
+2026-03-17 01:55:49,658 [INFO] main: 総取得件数: 40件
+2026-03-17 01:55:49,658 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:55:51,903 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:55:51,904 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 01:56:25,567 [INFO] __main__: 手動実行モード
+2026-03-17 01:56:25,567 [INFO] main: ==================================================
+2026-03-17 01:56:25,567 [INFO] main:   エピソード #0003  2026年03月17日
+2026-03-17 01:56:25,567 [INFO] main: ==================================================
+2026-03-17 01:56:25,567 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:56:25,568 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:56:26,374 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:56:26,377 [INFO] main: HN: 20件
+2026-03-17 01:56:26,377 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:56:26,493 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:56:27,098 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:56:27,692 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:56:28,278 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:56:28,976 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:56:30,064 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:56:30,565 [INFO] main: RSS: 20件
+2026-03-17 01:56:30,565 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:56:31,007 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:56:31,508 [INFO] main: Trends: 0件
+2026-03-17 01:56:31,508 [INFO] main: 総取得件数: 40件
+2026-03-17 01:56:31,508 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:56:34,079 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:56:34,079 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 01:57:00,939 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 01:58:40,415 [INFO] __main__: 手動実行モード
+2026-03-17 01:58:40,416 [INFO] main: ==================================================
+2026-03-17 01:58:40,416 [INFO] main:   エピソード #0003  2026年03月17日
+2026-03-17 01:58:40,416 [INFO] main: ==================================================
+2026-03-17 01:58:40,416 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 01:58:40,416 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 01:58:41,186 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 01:58:41,187 [INFO] main: HN: 20件
+2026-03-17 01:58:41,187 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 01:58:41,272 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 01:58:41,890 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 01:58:42,469 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 01:58:43,044 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 01:58:44,386 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 01:58:45,528 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 01:58:46,029 [INFO] main: RSS: 20件
+2026-03-17 01:58:46,029 [INFO] main: === Google Trends 取得 ===
+2026-03-17 01:58:46,481 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 01:58:46,982 [INFO] main: Trends: 0件
+2026-03-17 01:58:46,982 [INFO] main: 総取得件数: 40件
+2026-03-17 01:58:46,982 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 01:58:49,068 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 01:58:49,069 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 01:58:52,495 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:10:59,088 [INFO] __main__: 手動実行モード
+2026-03-17 02:10:59,088 [INFO] main: ==================================================
+2026-03-17 02:10:59,088 [INFO] main:   エピソード #0003  2026年03月17日
+2026-03-17 02:10:59,088 [INFO] main: ==================================================
+2026-03-17 02:10:59,088 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 02:10:59,088 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 02:10:59,943 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 02:10:59,946 [INFO] main: HN: 20件
+2026-03-17 02:10:59,946 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 02:11:00,183 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 02:11:00,796 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 02:11:01,394 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 02:11:02,007 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 02:11:03,397 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 02:11:04,521 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 02:11:05,021 [INFO] main: RSS: 20件
+2026-03-17 02:11:05,021 [INFO] main: === Google Trends 取得 ===
+2026-03-17 02:11:05,582 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 02:11:06,082 [INFO] main: Trends: 0件
+2026-03-17 02:11:06,082 [INFO] main: 総取得件数: 40件
+2026-03-17 02:11:06,082 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 02:11:09,179 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 02:11:09,180 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 02:11:32,058 [INFO] __main__: 手動実行モード
+2026-03-17 02:11:32,058 [INFO] main: ==================================================
+2026-03-17 02:11:32,058 [INFO] main:   エピソード #0003  2026年03月17日
+2026-03-17 02:11:32,058 [INFO] main: ==================================================
+2026-03-17 02:11:32,058 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 02:11:32,059 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 02:11:32,825 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 02:11:32,827 [INFO] main: HN: 20件
+2026-03-17 02:11:32,827 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 02:11:33,074 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 02:11:33,684 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 02:11:34,278 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 02:11:34,749 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:11:34,775 [INFO] processors.script_writer: スクリプト生成完了: '知らないと危険!? 最新ITニュースまとめ'
+2026-03-17 02:11:34,775 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 02:11:34,776 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 02:11:34,778 [INFO] generators.tts_generator: 音声セグメント数: 7
+2026-03-17 02:11:34,861 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 02:11:35,504 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 02:11:36,081 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 02:11:36,633 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 02:11:37,134 [INFO] main: RSS: 20件
+2026-03-17 02:11:37,134 [INFO] main: === Google Trends 取得 ===
+2026-03-17 02:11:37,338 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (46.6秒 / 0.8分)
+2026-03-17 02:11:37,344 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 02:11:37,426 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 02:11:37,428 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 02:11:37,430 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 02:11:37,430 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 02:11:37,430 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 02:11:37,578 [INFO] generators.video_generator: 音声長: 46.6秒 (0.8分)
+2026-03-17 02:11:37,928 [INFO] main: Trends: 0件
+2026-03-17 02:11:37,928 [INFO] main: 総取得件数: 40件
+2026-03-17 02:11:37,928 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 02:11:39,938 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 02:11:39,939 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 02:12:24,262 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:12:24,370 [INFO] processors.script_writer: スクリプト生成完了: '知らないとヤバい!? カナダ新法がIT業界を揺るがす理由'
+2026-03-17 02:12:24,371 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 02:12:24,371 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 02:12:24,373 [INFO] generators.tts_generator: 音声セグメント数: 102
+2026-03-17 02:12:34,855 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 02:12:34,855 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 02:12:34,855 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 知らないと危険!? 最新ITニュースまとめ
+2026-03-17 02:12:34,856 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:12:34,856 [INFO] uploaders.youtube_uploader:   タグ: ITニュース, テクノロジー, カナダ, 監視法案, Polymarket
+2026-03-17 02:12:34,856 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:12:34,856 [INFO] main: 
+==================================================
+2026-03-17 02:12:34,856 [INFO] main:   完了！エピソード #0003
+2026-03-17 02:12:34,856 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:12:34,856 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:12:34,856 [INFO] main: ==================================================
+
+2026-03-17 02:12:37,605 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 02:12:43,476 [INFO] __main__: 手動実行モード
+2026-03-17 02:12:43,485 [INFO] main: ==================================================
+2026-03-17 02:12:43,486 [INFO] main:   エピソード #0004  2026年03月17日
+2026-03-17 02:12:43,486 [INFO] main: ==================================================
+2026-03-17 02:12:43,486 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 02:12:43,486 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 02:12:44,269 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 02:12:44,271 [INFO] main: HN: 20件
+2026-03-17 02:12:44,271 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 02:12:44,377 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 02:12:45,007 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 02:12:46,883 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 02:12:47,468 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 02:12:48,143 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 02:12:49,254 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 02:12:49,755 [INFO] main: RSS: 20件
+2026-03-17 02:12:49,755 [INFO] main: === Google Trends 取得 ===
+2026-03-17 02:12:50,197 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 02:12:50,698 [INFO] main: Trends: 0件
+2026-03-17 02:12:50,698 [INFO] main: 総取得件数: 40件
+2026-03-17 02:12:50,698 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 02:12:53,131 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 02:12:53,131 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 02:13:10,920 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (539.4秒 / 9.0分)
+2026-03-17 02:13:10,954 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 02:13:10,985 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 02:13:10,986 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 02:13:10,986 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 02:13:10,986 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 02:13:11,107 [INFO] generators.video_generator: 音声長: 539.4秒 (9.0分)
+2026-03-17 02:13:38,193 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:13:38,303 [INFO] processors.script_writer: スクリプト生成完了: 'カナダの大規模監視法案が意味することと、その影響'
+2026-03-17 02:13:38,304 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 02:13:38,304 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 02:13:38,306 [INFO] generators.tts_generator: 音声セグメント数: 93
+2026-03-17 02:13:50,905 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 02:14:26,525 [WARNING] py.warnings: C:\Users\jasmime\AppData\Local\Programs\Python\Python310\lib\site-packages\moviepy\audio\io\readers.py:197: UserWarning: Error in file C:\Users\jasmime\AppData\Local\Temp\radio_tts_swkpp7xq\seg_092_NANAMI.mp3, At time t=6.84-6.89 seconds, indices wanted: 100000-101999, but len(buffer)=101914
+index 101914 is out of bounds for axis 0 with size 101914
+  warnings.warn("Error in file %s, "%(self.filename)+
+
+2026-03-17 02:14:26,545 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (540.9秒 / 9.0分)
+2026-03-17 02:14:26,573 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 02:14:26,603 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 02:14:26,604 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 02:14:26,604 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 02:14:26,604 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 02:14:26,742 [INFO] generators.video_generator: 音声長: 540.9秒 (9.0分)
+2026-03-17 02:26:32,958 [INFO] __main__: 手動実行モード
+2026-03-17 02:26:32,959 [INFO] main: ==================================================
+2026-03-17 02:26:32,960 [INFO] main:   エピソード #0004  2026年03月17日
+2026-03-17 02:26:32,960 [INFO] main: ==================================================
+2026-03-17 02:26:32,960 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 02:26:32,960 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 02:26:33,771 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 02:26:33,774 [INFO] main: HN: 20件
+2026-03-17 02:26:33,774 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 02:26:34,160 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 02:26:35,143 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 02:26:36,088 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 02:26:37,049 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 02:26:38,673 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 02:26:39,828 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 02:26:39,828 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 02:26:39,828 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: カナダの大規模監視法案が意味することと、その影響
+2026-03-17 02:26:39,828 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:26:39,828 [INFO] uploaders.youtube_uploader:   タグ: ITニュース, カナダ, 監視法案, プライバシー, Chrome
+2026-03-17 02:26:39,828 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:26:39,829 [INFO] main: 
+==================================================
+2026-03-17 02:26:39,829 [INFO] main:   完了！エピソード #0004
+2026-03-17 02:26:39,829 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:26:39,829 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:26:39,829 [INFO] main: ==================================================
+
+2026-03-17 02:26:40,308 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 02:26:40,808 [INFO] main: RSS: 20件
+2026-03-17 02:26:40,808 [INFO] main: === Google Trends 取得 ===
+2026-03-17 02:26:41,589 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 02:26:42,091 [INFO] main: Trends: 0件
+2026-03-17 02:26:42,091 [INFO] main: 総取得件数: 40件
+2026-03-17 02:26:42,091 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 02:26:44,191 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 02:26:44,191 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 02:27:54,242 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:27:54,360 [WARNING] processors.script_writer: JSON直接パース失敗、json_repairで再試行: Expecting ',' delimiter: line 5 column 3623 (char 4018)
+2026-03-17 02:27:54,361 [ERROR] processors.script_writer: json_repair失敗: No module named 'json_repair'
+2026-03-17 02:27:54,361 [ERROR] processors.script_writer: レスポンス先頭: ```json
+{
+  "title": "知らないと損するAIとITの最新トレンド! 注目の5つの話題を解説",
+  "description": "YouTube概要欄\n\n今日の動画では、最新のITニュースを5つに絞って詳しく解説! カナダでのメタデータ監視法案や、イランとイスラエルの最新状況、巨大なウェブページの問題、AI生成文書の現状、そしてChrome DevToolsの新機能について取り上げます。初心者でもわかりやすく、知らないと損する情報満載です!\n\n- カナダのメタデータ監視法案\n- Polymarketギャンブルとミサイル事件\n- 巨大なウェブページの悩み\n- AI生成文書の実態\n- Chrome DevToolsの新機能\n\nぜひチャンネル登録して、最新のIT情報を見逃さないでください!",
+  "thumbnail_text": "最新ITトレンド5選",
+  "full_script": "[NANAMI:intro] 皆さん、こんにちは。「AIテックマネー速報」ナナミです! 今日も最新のITニュースを楽しく、わかりやすくお届けします。\n[K
+2026-03-17 02:34:19,193 [INFO] __main__: 手動実行モード
+2026-03-17 02:34:19,194 [INFO] main: ==================================================
+2026-03-17 02:34:19,194 [INFO] main:   エピソード #0005  2026年03月17日
+2026-03-17 02:34:19,194 [INFO] main: ==================================================
+2026-03-17 02:34:19,194 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 02:34:19,194 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 02:34:20,144 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 02:34:20,145 [INFO] main: HN: 20件
+2026-03-17 02:34:20,145 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 02:34:20,397 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 02:34:21,022 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 02:34:21,644 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 02:34:22,265 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 02:34:23,476 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 02:34:24,611 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 02:34:25,111 [INFO] main: RSS: 20件
+2026-03-17 02:34:25,111 [INFO] main: === Google Trends 取得 ===
+2026-03-17 02:34:25,669 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 02:34:26,170 [INFO] main: Trends: 0件
+2026-03-17 02:34:26,170 [INFO] main: 総取得件数: 40件
+2026-03-17 02:34:26,170 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 02:34:28,497 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 02:34:28,497 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (5件のニュースを使用)
+2026-03-17 02:35:18,814 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 02:35:18,826 [INFO] processors.script_writer: スクリプト生成完了: '驚愕のITニュース5選! 今日からできる対策法'
+2026-03-17 02:35:18,827 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 02:35:18,827 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 02:35:18,829 [INFO] generators.tts_generator: 音声セグメント数: 86
+2026-03-17 02:35:51,533 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 02:36:15,799 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (447.8秒 / 7.5分)
+2026-03-17 02:36:15,822 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 02:36:15,940 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 02:36:15,941 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 02:36:15,941 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 02:36:15,941 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 02:36:16,046 [INFO] generators.video_generator: 音声長: 447.9秒 (7.5分)
+2026-03-17 02:44:19,812 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 02:44:19,812 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 02:44:19,812 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 驚愕のITニュース5選! 今日からできる対策法
+2026-03-17 02:44:19,812 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:44:19,812 [INFO] uploaders.youtube_uploader:   タグ: ITニュース, テクノロジー, カナダ, 監視社会, プライバシー
+2026-03-17 02:44:19,812 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:44:19,813 [INFO] main: 
+==================================================
+2026-03-17 02:44:19,813 [INFO] main:   完了！エピソード #0005
+2026-03-17 02:44:19,813 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 02:44:19,813 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 02:44:19,813 [INFO] main: ==================================================
+
+2026-03-17 20:46:57,742 [INFO] __main__: 手動実行モード
+2026-03-17 20:46:57,742 [INFO] main: ==================================================
+2026-03-17 20:46:57,742 [INFO] main:   エピソード #0006  2026年03月17日
+2026-03-17 20:46:57,742 [INFO] main: ==================================================
+2026-03-17 20:46:57,742 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-17 20:46:57,742 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-17 20:46:58,898 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-17 20:46:58,900 [INFO] main: HN: 20件
+2026-03-17 20:46:58,901 [INFO] main: === RSS ニュース取得 ===
+2026-03-17 20:46:59,089 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-17 20:46:59,807 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-17 20:47:00,463 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-17 20:47:01,069 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-17 20:47:02,404 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-17 20:47:04,930 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-17 20:47:05,431 [INFO] main: RSS: 20件
+2026-03-17 20:47:05,431 [INFO] main: === Google Trends 取得 ===
+2026-03-17 20:47:05,864 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-17 20:47:06,365 [INFO] main: Trends: 0件
+2026-03-17 20:47:06,365 [INFO] main: 総取得件数: 40件
+2026-03-17 20:47:06,365 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-17 20:47:08,444 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-17 20:47:08,444 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-17 20:47:45,865 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-17 20:47:45,884 [INFO] processors.script_writer: スクリプト生成完了: '【ビックリ】最近の技術ニュースTOP3！知らなきゃ損する情報共有します！'
+2026-03-17 20:47:45,885 [INFO] main: スクリプト保存: output\20260317\script.json
+2026-03-17 20:47:45,885 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-17 20:47:45,886 [INFO] generators.tts_generator: 音声セグメント数: 68
+2026-03-17 20:48:13,826 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-17 20:48:36,995 [INFO] generators.tts_generator: 音声生成完了: output\20260317\narration.mp3 (507.1秒 / 8.5分)
+2026-03-17 20:48:37,010 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-17 20:48:37,137 [INFO] generators.video_generator: サムネイル生成: output\20260317\thumbnail.jpg
+2026-03-17 20:48:37,138 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-17 20:48:37,138 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-17 20:48:37,138 [INFO] generators.video_generator: 動画生成開始: output\20260317\radio_20260317.mp4
+2026-03-17 20:48:37,249 [INFO] generators.video_generator: 音声長: 507.1秒 (8.5分)
+2026-03-17 20:53:03,152 [INFO] generators.video_generator: 動画生成完了: output\20260317\radio_20260317.mp4
+2026-03-17 20:53:03,153 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-17 20:53:03,153 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 【ビックリ】最近の技術ニュースTOP3！知らなきゃ損する情報共有します！
+2026-03-17 20:53:03,153 [INFO] uploaders.youtube_uploader:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 20:53:03,153 [INFO] uploaders.youtube_uploader:   タグ: 
+2026-03-17 20:53:03,153 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 20:53:03,154 [INFO] main: 
+==================================================
+2026-03-17 20:53:03,154 [INFO] main:   完了！エピソード #0006
+2026-03-17 20:53:03,154 [INFO] main:   動画: output\20260317\radio_20260317.mp4
+2026-03-17 20:53:03,154 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-17 20:53:03,154 [INFO] main: ==================================================
+
+2026-03-18 13:28:51,638 [INFO] __main__: 手動実行モード
+2026-03-18 13:28:51,639 [INFO] main: ==================================================
+2026-03-18 13:28:51,639 [INFO] main:   エピソード #0007  2026年03月18日
+2026-03-18 13:28:51,639 [INFO] main: ==================================================
+2026-03-18 13:28:51,639 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-18 13:28:51,639 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-18 13:28:52,664 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-18 13:28:52,667 [INFO] main: HN: 20件
+2026-03-18 13:28:52,667 [INFO] main: === RSS ニュース取得 ===
+2026-03-18 13:28:52,937 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-18 13:28:53,623 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-18 13:28:54,276 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-18 13:28:54,890 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-18 13:28:56,189 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-18 13:28:57,442 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-18 13:28:57,943 [INFO] main: RSS: 20件
+2026-03-18 13:28:57,943 [INFO] main: === Google Trends 取得 ===
+2026-03-18 13:28:58,325 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-18 13:28:58,826 [INFO] main: Trends: 0件
+2026-03-18 13:28:58,826 [INFO] main: 総取得件数: 40件
+2026-03-18 13:28:58,826 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-18 13:29:00,779 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-18 13:29:00,779 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-18 13:29:35,518 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:29:35,593 [INFO] processors.script_writer: スクリプト生成完了: '意外と知らない! 最新ITニュース3選とその影響'
+2026-03-18 13:29:35,595 [INFO] main: スクリプト保存: output\20260318\script.json
+2026-03-18 13:29:35,595 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-18 13:29:35,597 [INFO] generators.tts_generator: 音声セグメント数: 63
+2026-03-18 13:30:09,345 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-18 13:30:32,364 [INFO] generators.tts_generator: 音声生成完了: output\20260318\narration.mp3 (516.4秒 / 8.6分)
+2026-03-18 13:30:32,377 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-18 13:30:34,076 [INFO] generators.video_generator: サムネイル生成: output\20260318\thumbnail.jpg
+2026-03-18 13:30:34,084 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-18 13:30:34,084 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-18 13:30:34,084 [INFO] generators.video_generator: 動画生成開始: output\20260318\radio_20260318.mp4
+2026-03-18 13:30:34,220 [INFO] generators.video_generator: 音声長: 516.4秒 (8.6分)
+2026-03-18 13:30:34,221 [INFO] generators.video_generator: Pexels背景動画: 有効
+2026-03-18 13:30:34,221 [INFO] generators.video_generator: イントロクリップ生成中...
+2026-03-18 13:30:35,623 [INFO] generators.video_generator: Pexels動画ダウンロード: news studio -> https://videos.pexels.com/video-files/7599982/7599982-uhd_27...
+2026-03-18 13:30:37,631 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4
+2026-03-18 13:30:37,995 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:39,176 [INFO] generators.video_generator: Pexels動画ダウンロード: technology broadcast -> https://videos.pexels.com/video-files/11999579/11999579-uhd_...
+2026-03-18 13:30:41,571 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\technology_broadcast.mp4
+2026-03-18 13:30:42,011 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\technology_broadcast.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:42,014 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:30:42,574 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:43,381 [INFO] generators.video_generator: Pexels動画ダウンロード: finance market -> https://videos.pexels.com/video-files/7579945/7579945-uhd_27...
+2026-03-18 13:30:45,496 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4
+2026-03-18 13:30:45,838 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:46,579 [INFO] generators.video_generator: Pexels動画ダウンロード: city night -> https://videos.pexels.com/video-files/27169349/12089294_1920...
+2026-03-18 13:30:49,427 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4
+2026-03-18 13:30:49,750 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:50,607 [INFO] generators.video_generator: Pexels動画ダウンロード: abstract tech -> https://videos.pexels.com/video-files/3129671/3129671-uhd_25...
+2026-03-18 13:30:51,468 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4
+2026-03-18 13:30:51,801 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:52,089 [INFO] generators.video_generator: アウトロクリップ生成中...
+2026-03-18 13:30:52,941 [INFO] generators.video_generator: Pexels動画ダウンロード: thank you subscribe -> https://videos.pexels.com/video-files/10617229/10617229-uhd_...
+2026-03-18 13:30:54,954 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4
+2026-03-18 13:30:55,590 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:56,401 [INFO] generators.video_generator: Pexels動画ダウンロード: city lights -> https://videos.pexels.com/video-files/34808598/14758526_1920...
+2026-03-18 13:30:58,532 [INFO] generators.video_generator: Pexels動画保存完了: D:\D_Playprograming\radio\assets\pexels_cache\city_lights.mp4
+2026-03-18 13:30:58,807 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\city_lights.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:58,810 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:30:59,513 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:59,521 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4
+2026-03-18 13:30:59,884 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:30:59,891 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4
+2026-03-18 13:31:00,248 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:31:00,253 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4
+2026-03-18 13:31:00,612 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (D:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:31:00,854 [INFO] generators.video_generator: クリップ結合中...
+2026-03-18 13:36:08,201 [INFO] generators.video_generator: 動画生成完了: output\20260318\radio_20260318.mp4
+2026-03-18 13:36:08,202 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-18 13:36:08,202 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: 意外と知らない! 最新ITニュース3選とその影響
+2026-03-18 13:36:08,202 [INFO] uploaders.youtube_uploader:   動画: output\20260318\radio_20260318.mp4
+2026-03-18 13:36:08,202 [INFO] uploaders.youtube_uploader:   タグ: 
+2026-03-18 13:36:08,202 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-18 13:36:08,203 [INFO] main: 
+==================================================
+2026-03-18 13:36:08,203 [INFO] main:   完了！エピソード #0007
+2026-03-18 13:36:08,203 [INFO] main:   動画: output\20260318\radio_20260318.mp4
+2026-03-18 13:36:08,203 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-18 13:36:08,204 [INFO] main: ==================================================
+
+2026-03-18 13:38:14,132 [INFO] __main__: 手動実行モード
+2026-03-18 13:38:14,133 [INFO] main: ==================================================
+2026-03-18 13:38:14,133 [INFO] main:   エピソード #0008  2026年03月18日
+2026-03-18 13:38:14,133 [INFO] main: ==================================================
+2026-03-18 13:38:14,133 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-18 13:38:14,133 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-18 13:38:14,895 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-18 13:38:14,897 [INFO] main: HN: 20件
+2026-03-18 13:38:14,897 [INFO] main: === RSS ニュース取得 ===
+2026-03-18 13:38:15,062 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-18 13:38:15,770 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-18 13:38:16,458 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-18 13:38:17,060 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-18 13:38:18,385 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-18 13:38:19,520 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-18 13:38:20,020 [INFO] main: RSS: 20件
+2026-03-18 13:38:20,021 [INFO] main: === Google Trends 取得 ===
+2026-03-18 13:38:20,522 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-18 13:38:21,023 [INFO] main: Trends: 0件
+2026-03-18 13:38:21,024 [INFO] main: 総取得件数: 40件
+2026-03-18 13:38:21,024 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-18 13:38:24,722 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-18 13:38:24,723 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-18 13:38:51,287 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:38:51,296 [INFO] processors.script_writer: スクリプト生成完了: 'LinkedIn言語?そういうことだったのか! 知らなきゃ損するITの最新事情'
+2026-03-18 13:38:51,297 [INFO] main: スクリプト保存: output\20260318\script.json
+2026-03-18 13:38:51,297 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-18 13:38:51,299 [INFO] generators.tts_generator: 音声セグメント数: 44
+2026-03-18 13:38:51,418 [INFO] __main__: 手動実行モード
+2026-03-18 13:38:51,419 [INFO] main: ==================================================
+2026-03-18 13:38:51,419 [INFO] main:   エピソード #0008  2026年03月18日
+2026-03-18 13:38:51,419 [INFO] main: ==================================================
+2026-03-18 13:38:51,419 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-18 13:38:51,420 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-18 13:38:52,320 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-18 13:38:52,322 [INFO] main: HN: 20件
+2026-03-18 13:38:52,322 [INFO] main: === RSS ニュース取得 ===
+2026-03-18 13:38:52,486 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-18 13:38:53,146 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-18 13:38:54,343 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-18 13:38:54,941 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-18 13:38:55,628 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-18 13:38:56,849 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-18 13:38:57,350 [INFO] main: RSS: 20件
+2026-03-18 13:38:57,350 [INFO] main: === Google Trends 取得 ===
+2026-03-18 13:38:57,755 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-18 13:38:58,256 [INFO] main: Trends: 0件
+2026-03-18 13:38:58,256 [INFO] main: 総取得件数: 40件
+2026-03-18 13:38:58,256 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-18 13:38:59,872 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-18 13:38:59,873 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-18 13:39:09,097 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-18 13:39:22,675 [INFO] generators.tts_generator: 音声生成完了: output\20260318\narration.mp3 (347.1秒 / 5.8分)
+2026-03-18 13:39:22,677 [INFO] generators.tts_generator: 字幕ファイル保存: output\20260318\subtitles.json (44エントリ)
+2026-03-18 13:39:22,686 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-18 13:39:23,612 [INFO] generators.video_generator: サムネイル生成: output\20260318\thumbnail.jpg
+2026-03-18 13:39:23,617 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-18 13:39:23,618 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-18 13:39:23,618 [INFO] generators.video_generator: 動画生成開始: output\20260318\radio_20260318.mp4
+2026-03-18 13:39:23,719 [INFO] generators.video_generator: 音声長: 347.2秒 (5.8分)
+2026-03-18 13:39:23,729 [INFO] generators.video_generator: 字幕エントリ: 44件 
+2026-03-18 13:39:23,729 [INFO] generators.video_generator: Pexels背景動画: 有効
+2026-03-18 13:39:23,729 [INFO] generators.video_generator: イントロクリップ生成中...
+2026-03-18 13:39:23,774 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4
+2026-03-18 13:39:24,095 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:24,104 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_broadcast.mp4
+2026-03-18 13:39:24,581 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\technology_broadcast.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:24,584 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:39:25,234 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:25,245 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4
+2026-03-18 13:39:25,790 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:25,796 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4
+2026-03-18 13:39:26,164 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:26,167 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4
+2026-03-18 13:39:26,608 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:27,019 [INFO] generators.video_generator: セグメント 1/1 クリップ生成中...
+2026-03-18 13:39:27,083 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:39:27,735 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:28,657 [INFO] generators.video_generator: Pexels動画ダウンロード: business finance -> https://videos.pexels.com/video-files/5981351/5981351-uhd_27...
+2026-03-18 13:39:30,525 [INFO] generators.video_generator: Pexels動画保存完了: d:\D_Playprograming\radio\assets\pexels_cache\business_finance.mp4
+2026-03-18 13:39:30,895 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\business_finance.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:30,903 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:39:31,896 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:31,908 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4
+2026-03-18 13:39:32,461 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:32,467 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4
+2026-03-18 13:39:32,853 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:32,857 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4
+2026-03-18 13:39:33,175 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:33,450 [INFO] generators.video_generator: アウトロクリップ生成中...
+2026-03-18 13:39:33,532 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4
+2026-03-18 13:39:34,370 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:34,378 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\city_lights.mp4
+2026-03-18 13:39:34,656 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\city_lights.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:34,660 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:39:35,264 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:35,276 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4
+2026-03-18 13:39:35,707 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\finance_market.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:35,714 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4
+2026-03-18 13:39:36,062 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\city_night.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:36,066 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4
+2026-03-18 13:39:36,404 [WARNING] generators.video_generator: 動画クリップ読み込み失敗 (d:\D_Playprograming\radio\assets\pexels_cache\abstract_tech.mp4): module 'PIL.Image' has no attribute 'ANTIALIAS'
+2026-03-18 13:39:36,774 [INFO] generators.video_generator: クリップ結合中...
+2026-03-18 13:42:54,027 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:42:54,683 [INFO] processors.script_writer: スクリプト生成完了: '知らないと損する最新ITニュース!あなたの生活に影響する話'
+2026-03-18 13:42:54,694 [INFO] main: スクリプト保存: output\20260318\script.json
+2026-03-18 13:42:54,694 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-18 13:42:54,696 [INFO] generators.tts_generator: 音声セグメント数: 1
+2026-03-18 13:42:54,699 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-18 13:44:58,262 [INFO] __main__: 手動実行モード
+2026-03-18 13:44:58,263 [INFO] main: ==================================================
+2026-03-18 13:44:58,263 [INFO] main:   エピソード #0008  2026年03月18日
+2026-03-18 13:44:58,263 [INFO] main: ==================================================
+2026-03-18 13:44:58,263 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-18 13:44:58,263 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-18 13:45:00,850 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-18 13:45:00,852 [INFO] main: HN: 20件
+2026-03-18 13:45:00,852 [INFO] main: === RSS ニュース取得 ===
+2026-03-18 13:45:01,193 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-18 13:45:01,861 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-18 13:45:02,519 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-18 13:45:03,122 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-18 13:45:04,915 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-18 13:45:06,329 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-18 13:45:06,830 [INFO] main: RSS: 20件
+2026-03-18 13:45:06,831 [INFO] main: === Google Trends 取得 ===
+2026-03-18 13:45:07,306 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-18 13:45:07,808 [INFO] main: Trends: 0件
+2026-03-18 13:45:07,808 [INFO] main: 総取得件数: 40件
+2026-03-18 13:45:07,808 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-18 13:45:15,674 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-18 13:45:15,674 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-18 13:46:11,454 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:46:11,520 [INFO] processors.script_writer: スクリプト生成完了: '知らないと損する!? 最新AIとセキュリティの衝撃事実'
+2026-03-18 13:46:11,521 [INFO] main: スクリプト保存: output\20260318\script.json
+2026-03-18 13:46:11,521 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-18 13:46:11,523 [INFO] generators.tts_generator: 音声セグメント数: 94
+2026-03-18 13:46:47,485 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-18 13:47:26,306 [INFO] generators.tts_generator: 音声生成完了: output\20260318\narration.mp3 (738.9秒 / 12.3分)
+2026-03-18 13:47:26,308 [INFO] generators.tts_generator: 字幕ファイル保存: output\20260318\subtitles.json (94エントリ)
+2026-03-18 13:47:26,335 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-18 13:47:27,265 [INFO] generators.video_generator: サムネイル生成: output\20260318\thumbnail.jpg
+2026-03-18 13:47:27,272 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-18 13:47:27,273 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-18 13:47:27,273 [INFO] generators.video_generator: 動画生成開始: output\20260318\radio_20260318.mp4
+2026-03-18 13:47:27,386 [INFO] generators.video_generator: 音声長: 738.9秒 (12.3分)
+2026-03-18 13:47:27,396 [INFO] generators.video_generator: 字幕エントリ: 94件 
+2026-03-18 13:47:27,396 [INFO] generators.video_generator: Pexels背景動画: 有効
+2026-03-18 13:47:27,396 [INFO] generators.video_generator: イントロクリップ生成中...
+2026-03-18 13:47:27,452 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4
+2026-03-18 13:47:28,559 [INFO] generators.video_generator: セグメント 1/1 クリップ生成中...
+2026-03-18 13:47:28,617 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:47:29,763 [INFO] generators.video_generator: アウトロクリップ生成中...
+2026-03-18 13:47:29,808 [INFO] generators.video_generator: Pexelsキャッシュ使用: d:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4
+2026-03-18 13:47:31,391 [INFO] generators.video_generator: クリップ結合中...
+2026-03-18 13:48:41,922 [INFO] __main__: 手動実行モード
+2026-03-18 13:48:41,925 [INFO] main: ==================================================
+2026-03-18 13:48:41,926 [INFO] main:   エピソード #0008  2026年03月18日
+2026-03-18 13:48:41,926 [INFO] main: ==================================================
+2026-03-18 13:48:41,926 [INFO] main: 
+[STEP 1] ニュース収集
+2026-03-18 13:48:41,926 [INFO] main: === Hacker News ニュース取得 ===
+2026-03-18 13:48:44,717 [INFO] fetchers.hackernews: HN: 20件取得
+2026-03-18 13:48:44,719 [INFO] main: HN: 20件
+2026-03-18 13:48:44,719 [INFO] main: === RSS ニュース取得 ===
+2026-03-18 13:48:45,161 [INFO] fetchers.rss_fetcher: RSS 'CNET Japan 最新情報　総合': 5件取得
+2026-03-18 13:48:46,429 [INFO] fetchers.rss_fetcher: RSS 'ITmedia 総合記事一覧': 5件取得
+2026-03-18 13:48:47,422 [INFO] fetchers.rss_fetcher: RSS 'ギズモード・ジャパン': 5件取得
+2026-03-18 13:48:48,316 [INFO] fetchers.rss_fetcher: RSS 'GIGAZINE': 5件取得
+2026-03-18 13:48:49,663 [INFO] fetchers.rss_fetcher: RSS 'https://jp.reuters.com/tools/rss/article/topNews.rss': 0件取得
+2026-03-18 13:48:51,155 [INFO] fetchers.rss_fetcher: RSS 'https://www.bloomberg.co.jp/feeds/bbiz': 0件取得
+2026-03-18 13:48:51,656 [INFO] main: RSS: 20件
+2026-03-18 13:48:51,656 [INFO] main: === Google Trends 取得 ===
+2026-03-18 13:48:52,216 [INFO] fetchers.rss_fetcher: RSS 'https://trends.google.com/trends/trendingsearches/daily/rss?geo=JP': 0件取得
+2026-03-18 13:48:52,717 [INFO] main: Trends: 0件
+2026-03-18 13:48:52,717 [INFO] main: 総取得件数: 40件
+2026-03-18 13:48:52,718 [INFO] main: 
+[STEP 2] 記事本文取得
+2026-03-18 13:48:54,388 [INFO] main: 
+[STEP 3] AIスクリプト生成
+2026-03-18 13:48:54,389 [INFO] processors.script_writer: OPENAI APIでスクリプト生成中... (3件のニュースを使用)
+2026-03-18 13:50:25,176 [INFO] generators.video_generator: 動画生成完了: output\20260318\radio_20260318.mp4
+2026-03-18 13:50:25,177 [INFO] main: 
+[STEP 7] YouTubeアップロード
+2026-03-18 13:50:25,177 [INFO] uploaders.youtube_uploader: [シミュレーション] YouTube アップロード: LinkedIn言語?そういうことだったのか! 知らなきゃ損するITの最新事情
+2026-03-18 13:50:25,177 [INFO] uploaders.youtube_uploader:   動画: output\20260318\radio_20260318.mp4
+2026-03-18 13:50:25,177 [INFO] uploaders.youtube_uploader:   タグ: AI, テクノロジー, ITニュース, コミュニケーション, プライバシー
+2026-03-18 13:50:25,177 [INFO] main: YouTube URL: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-18 13:50:25,177 [INFO] main: 
+==================================================
+2026-03-18 13:50:25,177 [INFO] main:   完了！エピソード #0008
+2026-03-18 13:50:25,177 [INFO] main:   動画: output\20260318\radio_20260318.mp4
+2026-03-18 13:50:25,177 [INFO] main:   YouTube: https://www.youtube.com/watch?v=SIMULATED_ID_12345
+2026-03-18 13:50:25,177 [INFO] main: ==================================================
+
+2026-03-18 13:51:33,016 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:51:33,119 [WARNING] processors.script_writer: スクリプト生成失敗 (試行1/3): AIがfull_scriptを空で返しました (試行1)
+2026-03-18 13:51:33,119 [INFO] processors.script_writer: リトライします...
+2026-03-18 13:52:14,250 [INFO] httpx: HTTP Request: POST https://api.openai.com/v1/chat/completions "HTTP/1.1 200 OK"
+2026-03-18 13:52:14,289 [INFO] processors.script_writer: スクリプト生成完了: '知らなかった！新しい言語・Webの世界とゲームの驚きの裏話'
+2026-03-18 13:52:14,290 [INFO] main: スクリプト保存: output\20260318\script.json
+2026-03-18 13:52:14,290 [INFO] main: 
+[STEP 4] 音声合成 (edge-tts)
+2026-03-18 13:52:14,292 [INFO] generators.tts_generator: 音声セグメント数: 71
+2026-03-18 13:52:42,543 [INFO] generators.tts_generator: 音声ファイルを結合中 (moviepy)...
+2026-03-18 13:53:08,284 [INFO] generators.tts_generator: 音声生成完了: output\20260318\narration.mp3 (592.9秒 / 9.9分)
+2026-03-18 13:53:08,287 [INFO] generators.tts_generator: 字幕ファイル保存: output\20260318\subtitles.json (71エントリ)
+2026-03-18 13:53:08,302 [INFO] main: 
+[STEP 5] サムネイル生成
+2026-03-18 13:53:09,160 [INFO] generators.video_generator: サムネイル生成: output\20260318\thumbnail.jpg
+2026-03-18 13:53:09,169 [INFO] main: 
+[STEP 6] 動画生成
+2026-03-18 13:53:09,169 [INFO] main: BGM未設定 (assets/bgm.mp3 を配置すると使用されます)
+2026-03-18 13:53:09,170 [INFO] generators.video_generator: 動画生成開始: output\20260318\radio_20260318.mp4
+2026-03-18 13:53:09,264 [INFO] generators.video_generator: 音声長: 592.9秒 (9.9分)
+2026-03-18 13:53:09,273 [INFO] generators.video_generator: 字幕エントリ: 71件 
+2026-03-18 13:53:09,274 [INFO] generators.video_generator: Pexels背景動画: 有効
+2026-03-18 13:53:09,274 [INFO] generators.video_generator: イントロクリップ生成中...
+2026-03-18 13:53:09,322 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\news_studio.mp4
+2026-03-18 13:53:10,363 [INFO] generators.video_generator: セグメント 1/3 クリップ生成中...
+2026-03-18 13:53:10,430 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:53:11,386 [INFO] generators.video_generator: セグメント 2/3 クリップ生成中...
+2026-03-18 13:53:11,439 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:53:12,287 [INFO] generators.video_generator: セグメント 3/3 クリップ生成中...
+2026-03-18 13:53:12,334 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\technology_news.mp4
+2026-03-18 13:53:13,140 [INFO] generators.video_generator: アウトロクリップ生成中...
+2026-03-18 13:53:13,189 [INFO] generators.video_generator: Pexelsキャッシュ使用: D:\D_Playprograming\radio\assets\pexels_cache\thank_you_subscribe.mp4
+2026-03-18 13:53:14,236 [INFO] generators.video_generator: クリップ結合中...

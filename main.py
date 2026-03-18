@@ -1,0 +1,290 @@
+"""
+メインオーケストレーター
+毎日の実行フロー:
+  1. ニュース収集 (Twitter/HN/Reddit/RSS)
+  2. AI スクリプト生成 (Claude API)
+  3. 音声合成 (edge-tts)
+  4. 動画生成 (MoviePy)
+  5. YouTube アップロード
+"""
+import os
+import sys
+import json
+import logging
+import argparse
+from pathlib import Path
+from datetime import datetime
+
+from config import config
+from fetchers.hackernews import fetch_hackernews
+from fetchers.reddit_fetcher import fetch_reddit_trending
+from fetchers.rss_fetcher import fetch_rss_news, fetch_twitter_alternatives
+from fetchers.twitter_fetcher import fetch_twitter_trends
+from processors.summarizer import enrich_news
+from processors.script_writer import generate_radio_script, get_full_script_text
+from generators.tts_generator import generate_audio
+from generators.video_generator import generate_video, create_thumbnail
+from uploaders.youtube_uploader import upload_video, simulate_upload
+
+# ロギング設定
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+    handlers=[
+        logging.StreamHandler(),
+        logging.FileHandler("radio.log", encoding="utf-8"),
+    ],
+)
+logger = logging.getLogger(__name__)
+
+
+def collect_all_news() -> list:
+    """全ソースからニュースを収集してマージ"""
+    all_news = []
+
+    # 1. Hacker News (完全無料・高品質)
+    logger.info("=== Hacker News ニュース取得 ===")
+    try:
+        hn_news = fetch_hackernews(limit=20)
+        all_news.extend(hn_news)
+        logger.info(f"HN: {len(hn_news)}件")
+    except Exception as e:
+        logger.error(f"HN取得失敗: {e}")
+
+    # 2. RSS フィード (日本語メディア)
+    logger.info("=== RSS ニュース取得 ===")
+    try:
+        rss_news = fetch_rss_news(config.rss_feeds, max_per_feed=5)
+        all_news.extend(rss_news)
+        logger.info(f"RSS: {len(rss_news)}件")
+    except Exception as e:
+        logger.error(f"RSS取得失敗: {e}")
+
+    # 3. Google Trends (Twitter代替)
+    logger.info("=== Google Trends 取得 ===")
+    try:
+        trend_news = fetch_twitter_alternatives(limit=10)
+        all_news.extend(trend_news)
+        logger.info(f"Trends: {len(trend_news)}件")
+    except Exception as e:
+        logger.error(f"Trends取得失敗: {e}")
+
+    # 4. Reddit (APIキーがあれば)
+    if config.reddit_client_id and config.reddit_client_secret:
+        logger.info("=== Reddit ニュース取得 ===")
+        try:
+            reddit_news = fetch_reddit_trending(
+                subreddits=config.reddit_subreddits,
+                client_id=config.reddit_client_id,
+                client_secret=config.reddit_client_secret,
+            )
+            all_news.extend(reddit_news)
+            logger.info(f"Reddit: {len(reddit_news)}件")
+        except Exception as e:
+            logger.error(f"Reddit取得失敗: {e}")
+
+    # 5. Twitter (X_USERNAMEがあれば twscrape で取得)
+    if os.getenv("X_USERNAME"):
+        logger.info("=== Twitter (X) ニュース取得 ===")
+        try:
+            twitter_news = fetch_twitter_trends(limit=15)
+            all_news.extend(twitter_news)
+            logger.info(f"Twitter: {len(twitter_news)}件")
+        except Exception as e:
+            logger.error(f"Twitter取得失敗: {e}")
+
+    logger.info(f"総取得件数: {len(all_news)}件")
+    return all_news
+
+
+def run_pipeline(
+    simulate: bool = False,
+    output_dir: str = None,
+    episode_num: int = None,
+    skip_upload: bool = False,
+) -> dict:
+    """
+    メインパイプラインを実行
+
+    Args:
+        simulate: Trueの場合YouTubeアップロードをシミュレート
+        output_dir: 出力ディレクトリ (デフォルト: output/YYYYMMDD/)
+        episode_num: エピソード番号 (デフォルト: 自動カウント)
+        skip_upload: Trueの場合アップロードをスキップ
+
+    Returns:
+        実行結果dict
+    """
+    now = datetime.now()
+    date_str = now.strftime("%Y年%m月%d日")
+    date_key = now.strftime("%Y%m%d")
+
+    if output_dir is None:
+        output_dir = os.path.join(config.output_dir, date_key)
+    os.makedirs(output_dir, exist_ok=True)
+
+    # エピソード番号を自動カウント
+    if episode_num is None:
+        counter_file = "episode_counter.json"
+        if os.path.exists(counter_file):
+            with open(counter_file) as f:
+                data = json.load(f)
+            episode_num = data.get("count", 0) + 1
+        else:
+            episode_num = 1
+
+    logger.info(f"{'='*50}")
+    logger.info(f"  エピソード #{episode_num:04d}  {date_str}")
+    logger.info(f"{'='*50}")
+
+    result = {"episode_num": episode_num, "date": date_str, "status": "running"}
+
+    # ===== STEP 1: ニュース収集 =====
+    logger.info("\n[STEP 1] ニュース収集")
+    news_items = collect_all_news()
+
+    if not news_items:
+        logger.error("ニュースが取得できませんでした")
+        result["status"] = "failed"
+        result["error"] = "ニュース取得失敗"
+        return result
+
+    # ===== STEP 2: 記事本文を取得してエンリッチ =====
+    logger.info("\n[STEP 2] 記事本文取得")
+    news_items = enrich_news(news_items, max_items=10)
+
+    # ===== STEP 3: AI スクリプト生成 =====
+    logger.info("\n[STEP 3] AIスクリプト生成")
+    if not config.anthropic_api_key:
+        logger.error("ANTHROPIC_API_KEY が設定されていません")
+        result["status"] = "failed"
+        result["error"] = "API key missing"
+        return result
+
+    script_data = generate_radio_script(
+        news_items=news_items,
+        api_key=config.anthropic_api_key,
+        date_str=date_str,
+        provider=config.ai_provider,
+        model=config.ai_model,
+        openai_api_key=config.openai_api_key,
+    )
+
+    # スクリプトを保存
+    script_path = os.path.join(output_dir, "script.json")
+    with open(script_path, "w", encoding="utf-8") as f:
+        json.dump(script_data, f, ensure_ascii=False, indent=2)
+    logger.info(f"スクリプト保存: {script_path}")
+
+    result["title"] = script_data.get("title", "")
+    result["script_path"] = script_path
+
+    # ===== STEP 4: 音声合成 =====
+    logger.info("\n[STEP 4] 音声合成 (edge-tts)")
+    full_text = get_full_script_text(script_data)
+    audio_path = os.path.join(output_dir, "narration.mp3")
+
+    generate_audio(
+        full_text=full_text,
+        output_path=audio_path,
+        voice=config.tts_voice,
+        rate=config.tts_rate,
+    )
+    result["audio_path"] = audio_path
+
+    # ===== STEP 5: サムネイル生成 =====
+    logger.info("\n[STEP 5] サムネイル生成")
+    thumbnail_path = os.path.join(output_dir, "thumbnail.jpg")
+    create_thumbnail(
+        script_data=script_data,
+        output_path=thumbnail_path,
+        date_str=date_str,
+        pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+    )
+    result["thumbnail_path"] = thumbnail_path
+
+    # ===== STEP 6: 動画生成 =====
+    logger.info("\n[STEP 6] 動画生成")
+    video_path = os.path.join(output_dir, f"radio_{date_key}.mp4")
+
+    # BGM (assets/bgm.mp3 があれば使用)
+    bgm_path = os.path.join(config.assets_dir, "bgm.mp3")
+    if not os.path.exists(bgm_path):
+        bgm_path = None
+        logger.info("BGM未設定 (assets/bgm.mp3 を配置すると使用されます)")
+
+    generate_video(
+        script_data=script_data,
+        audio_path=audio_path,
+        output_path=video_path,
+        date_str=date_str,
+        episode_num=episode_num,
+        bgm_path=bgm_path,
+        pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+    )
+    result["video_path"] = video_path
+
+    # ===== STEP 7: YouTube アップロード =====
+    if not skip_upload:
+        logger.info("\n[STEP 7] YouTubeアップロード")
+
+        upload_func = simulate_upload if simulate else upload_video
+
+        upload_result = upload_func(
+            video_path=video_path,
+            title=script_data.get("title", f"{date_str} AIテックニュース"),
+            description=script_data.get("description", ""),
+            tags=script_data.get("tags", config.youtube_tags),
+            category_id=config.youtube_category_id,
+            privacy_status=config.youtube_privacy,
+            thumbnail_path=thumbnail_path,
+            client_secrets_file=config.youtube_client_secrets_file,
+        )
+
+        result["youtube"] = upload_result
+        logger.info(f"YouTube URL: {upload_result.get('url', '')}")
+    else:
+        logger.info("\n[STEP 7] YouTubeアップロード スキップ")
+
+    # ===== エピソードカウンターを更新 =====
+    with open("episode_counter.json", "w") as f:
+        json.dump({"count": episode_num, "last_run": now.isoformat()}, f)
+
+    result["status"] = "success"
+    logger.info(f"\n{'='*50}")
+    logger.info(f"  完了！エピソード #{episode_num:04d}")
+    logger.info(f"  動画: {video_path}")
+    if "youtube" in result:
+        logger.info(f"  YouTube: {result['youtube'].get('url', '')}")
+    logger.info(f"{'='*50}\n")
+
+    return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description="AIラジオニュース自動生成・YouTube投稿")
+    parser.add_argument("--simulate", action="store_true", help="YouTubeアップロードをシミュレート")
+    parser.add_argument("--skip-upload", action="store_true", help="アップロードをスキップ")
+    parser.add_argument("--output-dir", type=str, help="出力ディレクトリ")
+    parser.add_argument("--episode", type=int, help="エピソード番号")
+    args = parser.parse_args()
+
+    result = run_pipeline(
+        simulate=args.simulate,
+        output_dir=args.output_dir,
+        episode_num=args.episode,
+        skip_upload=args.skip_upload,
+    )
+
+    if result["status"] == "success":
+        print(f"\n✅ 成功! 動画: {result.get('video_path', '')}")
+        if "youtube" in result:
+            print(f"📺 YouTube: {result['youtube'].get('url', '')}")
+        sys.exit(0)
+    else:
+        print(f"\n❌ 失敗: {result.get('error', '不明なエラー')}")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()

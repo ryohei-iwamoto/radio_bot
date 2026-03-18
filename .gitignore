@@ -1,0 +1,9 @@
+.env
+*.json
+!.env.example
+output/
+logs/
+__pycache__/
+*.pyc
+accounts.db
+youtube_token.json
