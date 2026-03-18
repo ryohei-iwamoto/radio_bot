@@ -3,6 +3,7 @@
 !.env.example
 output/
 logs/
+assets/pexels_cache/
 __pycache__/
 *.pyc
 accounts.db
