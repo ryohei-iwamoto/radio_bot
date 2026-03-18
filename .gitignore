@@ -7,3 +7,4 @@ __pycache__/
 *.pyc
 accounts.db
 youtube_token.json
+*.log
