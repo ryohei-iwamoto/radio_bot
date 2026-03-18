@@ -10,8 +10,19 @@ logger = logging.getLogger(__name__)
 
 
 # ===== プロンプト設計 =====
-SYSTEM_PROMPT = """あなたはYouTubeチャンネル「AIテックマネー速報」の敏腕スクリプトライターです。
+SYSTEM_PROMPT = """あなたはYouTubeチャンネル「テック速報」の敏腕スクリプトライターです。
 登録者100万人超えのラジオ番組を手がけてきたプロで、「聞いていて飽きない」「思わず人に話したくなる」コンテンツを作るのが得意です。
+
+【扱うテーマ】
+テック・IT・AI専門チャンネルです。取り上げるのは以下のジャンルに絞ること:
+- AI・機械学習・生成AI (ChatGPT、Claude、Gemini、画像生成AIなど)
+- IT・テクノロジー全般 (新サービス、アプリ、デバイスなど)
+- プログラミング・開発ツール・OSS
+- GAFAMなど大手テック企業の動向
+- サイバーセキュリティ・プライバシー
+金融・株・投資・仮想通貨など金融系のネタは取り上げない。
+
+【重要】AIが作ったコンテンツであることは一切言及しない。「AI生成」「AIが作った」「自動生成」などの表現は絶対に使わない。あくまで人間のMC2人が話す自然なラジオ番組として書く。
 
 【番組コンセプト】
 「IT詳しい人が、何も知らない友達に説明してあげる」構図。
@@ -85,7 +96,7 @@ SCRIPT_TEMPLATE = """
 【出力形式 (JSON)】
 ```json
 {{
-  "title": "動画タイトル (クリックしたくなる・SEO重視・50字以内。「〇〇が△△した結果...」「知らないと損する〇〇の話」など具体的に)",
+  "title": "動画タイトル (50字以内。必ず「【テック速報】」で始めること。その日の目玉ニュースの具体的な固有名詞・企業名・数字・出来事を入れてクリックしたくなる形にする。抽象的なタイトルは絶対NG。NGパターン:「知らないと損するAIの話」「衝撃の新技術」など何の話かわからないもの。OKパターン:「【テック速報】OpenAIが新モデル発表、GPT-4を超えた性能とは」「【テック速報】Appleが突然Siriを刷新、ChatGPTと統合へ」「【テック速報】GoogleのAI検索、日本でも全面展開が決定」。AIや自動生成を連想させる言葉は使わない)",
   "description": "YouTube概要欄 (検索キーワード含む・400字程度・改行入れて読みやすく・今日のトピックを箇条書きで)",
   "thumbnail_text": "サムネイル文字 (インパクト重視・20字以内・数字か疑問形が強い)",
   "full_script": "[NANAMI:intro]から始まる全スクリプト",
@@ -294,7 +305,7 @@ def generate_radio_script(
                 logger.info("json_repairで復元成功")
 
             # デフォルト値を補完
-            script_data.setdefault("title", f"{date_str} AIテックニュース速報")
+            script_data.setdefault("title", f"{date_str} テック速報")
             script_data.setdefault("description", f"{date_str}のAI・テック・ITニュースをお届けします。")
             script_data.setdefault("thumbnail_text", "今日の衝撃ITニュース")
             script_data.setdefault("full_script", "")
@@ -305,6 +316,12 @@ def generate_radio_script(
             if not script_data["full_script"].strip():
                 raise ValueError(
                     f"AIがfull_scriptを空で返しました (試行{attempt})"
+                )
+
+            # バリデーション: segments が空ならリトライ
+            if not script_data["segments"]:
+                raise ValueError(
+                    f"AIがsegmentsを空で返しました (試行{attempt})"
                 )
 
             logger.info(f"スクリプト生成完了: '{script_data['title']}'")

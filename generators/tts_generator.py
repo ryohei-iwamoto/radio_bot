@@ -114,10 +114,15 @@ async def generate_segment_audio(
     seg_type: str,
     text: str,
     output_path: str,
+    rate_offset: int = 0,
 ) -> str:
     """1セグメントの音声を生成 (SSML不使用・plain text)"""
     host = HOSTS.get(speaker, HOSTS[DEFAULT_SPEAKER])
     params = get_prosody_params(host, seg_type)
+
+    if rate_offset:
+        base = int(re.sub(r"[^0-9\-+]", "", params["rate"]) or "0")
+        params = {**params, "rate": f"{base + rate_offset:+d}%"}
 
     communicate = edge_tts.Communicate(
         text,
@@ -134,6 +139,7 @@ async def generate_dialogue_audio_async(
     full_script: str,
     output_path: str,
     temp_dir: Optional[str] = None,
+    rate_offset: int = 0,
 ) -> str:
     """
     デュアルホスト形式のスクリプトから音声を生成
@@ -159,7 +165,7 @@ async def generate_dialogue_audio_async(
     for i, (speaker, seg_type, text) in enumerate(segments):
         path = os.path.join(temp_dir, f"seg_{i:03d}_{speaker}.mp3")
         seg_paths.append(path)
-        tasks.append(generate_segment_audio(speaker, seg_type, text, path))
+        tasks.append(generate_segment_audio(speaker, seg_type, text, path, rate_offset=rate_offset))
 
     # 並列実行 (同時5件まで)
     semaphore = asyncio.Semaphore(5)
@@ -239,12 +245,14 @@ def generate_audio(
     output_path: str,
     voice: str = "ja-JP-NanamiNeural",  # 後方互換性のために残す
     rate: str = "+10%",
+    rate_offset: int = 0,
 ) -> str:
     """
     メイン音声生成関数 (同期ラッパー)
     デュアルホストスクリプト対応
+    rate_offset: Shorts等で全ホストのrateを底上げする値 (例: 30 → +30%)
     """
-    return asyncio.run(generate_dialogue_audio_async(full_text, output_path))
+    return asyncio.run(generate_dialogue_audio_async(full_text, output_path, rate_offset=rate_offset))
 
 
 def list_available_voices():

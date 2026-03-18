@@ -25,6 +25,8 @@ from processors.script_writer import generate_radio_script, get_full_script_text
 from generators.tts_generator import generate_audio
 from generators.video_generator import generate_video, create_thumbnail
 from uploaders.youtube_uploader import upload_video, simulate_upload
+from processors.shorts_script_writer import generate_shorts_script, generate_shorts_from_news
+from generators.shorts_video_generator import generate_shorts_video
 
 # ロギング設定
 logging.basicConfig(
@@ -232,7 +234,7 @@ def run_pipeline(
 
         upload_result = upload_func(
             video_path=video_path,
-            title=script_data.get("title", f"{date_str} AIテックニュース"),
+            title=script_data.get("title", f"{date_str} テック速報"),
             description=script_data.get("description", ""),
             tags=script_data.get("tags", config.youtube_tags),
             category_id=config.youtube_category_id,
@@ -246,6 +248,61 @@ def run_pipeline(
     else:
         logger.info("\n[STEP 7] YouTubeアップロード スキップ")
 
+    # ===== STEP 8: Shorts 生成 & アップロード =====
+    if config.generate_shorts:
+        logger.info("\n[STEP 8] Shorts 生成")
+        try:
+            # スクリプト生成
+            shorts_data = generate_shorts_script(
+                script_data=script_data,
+                api_key=config.anthropic_api_key,
+                provider=config.ai_provider,
+                model=config.ai_model,
+                openai_api_key=config.openai_api_key,
+            )
+
+            # 音声生成 (ナナミ一人語り)
+            shorts_audio_path = os.path.join(output_dir, "shorts_narration.mp3")
+            generate_audio(
+                full_text=f"[NANAMI:intro] {shorts_data['shorts_script']}",
+                output_path=shorts_audio_path,
+                rate_offset=30,
+            )
+
+            # 動画生成
+            shorts_video_path = os.path.join(output_dir, f"shorts_{date_key}.mp4")
+            generate_shorts_video(
+                shorts_data=shorts_data,
+                audio_path=shorts_audio_path,
+                output_path=shorts_video_path,
+                fal_api_key=config.fal_api_key or None,
+                pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+            )
+            result["shorts_video_path"] = shorts_video_path
+            logger.info(f"Shorts 動画: {shorts_video_path}")
+
+            # YouTube アップロード
+            if not skip_upload:
+                shorts_title = shorts_data["shorts_title"] + " #Shorts"
+                shorts_desc  = (
+                    shorts_data.get("shorts_script", "")
+                    + "\n\n#Shorts #テック速報 #AI #ITニュース #テクノロジー"
+                )
+                shorts_upload = upload_func(
+                    video_path=shorts_video_path,
+                    title=shorts_title[:100],
+                    description=shorts_desc,
+                    tags=config.youtube_tags + ["Shorts", "ショート動画"],
+                    category_id=config.youtube_category_id,
+                    privacy_status=config.youtube_privacy,
+                    client_secrets_file=config.youtube_client_secrets_file,
+                )
+                result["shorts_youtube"] = shorts_upload
+                logger.info(f"Shorts YouTube URL: {shorts_upload.get('url', '')}")
+
+        except Exception as e:
+            logger.error(f"Shorts 生成失敗 (メイン動画には影響なし): {e}")
+
     # ===== エピソードカウンターを更新 =====
     with open("episode_counter.json", "w") as f:
         json.dump({"count": episode_num, "last_run": now.isoformat()}, f)
@@ -256,8 +313,109 @@ def run_pipeline(
     logger.info(f"  動画: {video_path}")
     if "youtube" in result:
         logger.info(f"  YouTube: {result['youtube'].get('url', '')}")
+    if "shorts_youtube" in result:
+        logger.info(f"  Shorts:  {result['shorts_youtube'].get('url', '')}")
     logger.info(f"{'='*50}\n")
 
+    return result
+
+
+def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> dict:
+    """
+    Shorts 単体パイプライン (12:00 / 18:00 用)
+    メイン動画は生成せず、Shorts のみ生成・アップロード。
+
+    フロー:
+      1. ニュース収集
+      2. 記事エンリッチ
+      3. Shorts スクリプト生成 (ニュース直接入力)
+      4. 音声合成
+      5. Shorts 動画生成
+      6. YouTube アップロード
+    """
+    now      = datetime.now()
+    date_str = now.strftime("%Y年%m月%d日")
+    date_key = now.strftime("%Y%m%d%H%M")   # 時分まで含めて同日複数回の衝突を防ぐ
+
+    output_dir = os.path.join(config.output_dir, f"shorts_{date_key}")
+    os.makedirs(output_dir, exist_ok=True)
+
+    result = {"date": date_str, "status": "running", "mode": "shorts_only"}
+    logger.info(f"{'='*50}")
+    logger.info(f"  Shorts 単体パイプライン  {date_str}")
+    logger.info(f"{'='*50}")
+
+    # ── 1. ニュース収集 ──
+    logger.info("\n[STEP 1] ニュース収集")
+    news_items = collect_all_news()
+    if not news_items:
+        result["status"] = "failed"
+        result["error"] = "ニュース取得失敗"
+        return result
+
+    # ── 2. エンリッチ ──
+    logger.info("\n[STEP 2] 記事本文取得")
+    news_items = enrich_news(news_items, max_items=5)
+
+    # ── 3. Shorts スクリプト生成 ──
+    logger.info("\n[STEP 3] Shorts スクリプト生成")
+    shorts_data = generate_shorts_from_news(
+        news_items=news_items,
+        api_key=config.anthropic_api_key,
+        provider=config.ai_provider,
+        model=config.ai_model,
+        openai_api_key=config.openai_api_key,
+    )
+
+    # ── 4. 音声合成 ──
+    logger.info("\n[STEP 4] 音声合成")
+    audio_path = os.path.join(output_dir, "shorts_narration.mp3")
+    generate_audio(
+        full_text=f"[NANAMI:intro] {shorts_data['shorts_script']}",
+        output_path=audio_path,
+        rate_offset=30,
+    )
+
+    # ── 5. Shorts 動画生成 ──
+    logger.info("\n[STEP 5] Shorts 動画生成")
+    video_path = os.path.join(output_dir, f"shorts_{date_key}.mp4")
+    generate_shorts_video(
+        shorts_data=shorts_data,
+        audio_path=audio_path,
+        output_path=video_path,
+        fal_api_key=config.fal_api_key or None,
+        pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+    )
+    result["shorts_video_path"] = video_path
+
+    # ── 6. YouTube アップロード ──
+    if not skip_upload:
+        logger.info("\n[STEP 6] YouTube アップロード")
+        upload_func = simulate_upload if simulate else upload_video
+        title = shorts_data["shorts_title"] + " #Shorts"
+        desc  = (
+            shorts_data.get("shorts_script", "")
+            + "\n\n#Shorts #テック速報 #AI #ITニュース #テクノロジー"
+        )
+        upload_result = upload_func(
+            video_path=video_path,
+            title=title[:100],
+            description=desc,
+            tags=config.youtube_tags + ["Shorts", "ショート動画"],
+            category_id=config.youtube_category_id,
+            privacy_status=config.youtube_privacy,
+            client_secrets_file=config.youtube_client_secrets_file,
+        )
+        result["shorts_youtube"] = upload_result
+        logger.info(f"Shorts URL: {upload_result.get('url', '')}")
+
+    result["status"] = "success"
+    logger.info(f"\n{'='*50}")
+    logger.info(f"  Shorts 完了！")
+    logger.info(f"  動画: {video_path}")
+    if "shorts_youtube" in result:
+        logger.info(f"  YouTube: {result['shorts_youtube'].get('url', '')}")
+    logger.info(f"{'='*50}\n")
     return result
 
 

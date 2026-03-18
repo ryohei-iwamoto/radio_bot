@@ -1,12 +1,16 @@
 """
 動画生成モジュール
-MoviePy + PIL を使用してYouTube用動画を生成
+ffmpeg filter_complex で直接レンダリング (moviepy make_frame ループ排除)
+→ NVENC GPU を最大限活用
 Pexels APIからストック動画を背景として使用
 """
 import os
 import re
 import json
 import logging
+import subprocess
+import tempfile
+import shutil
 import requests
 import numpy as np
 
@@ -17,11 +21,6 @@ if not hasattr(PIL.Image, "ANTIALIAS"):
 from pathlib import Path
 from typing import List, Dict, Optional, Tuple
 from PIL import Image, ImageDraw, ImageFont
-import moviepy.editor as mp
-from moviepy.audio.AudioClip import AudioArrayClip
-from moviepy.video.VideoClip import ImageClip, ColorClip
-from moviepy.video.compositing.CompositeVideoClip import CompositeVideoClip
-from moviepy.video.fx.all import fadein, fadeout
 
 logger = logging.getLogger(__name__)
 
@@ -38,7 +37,7 @@ COLORS = {
     "ticker_bg": (0, 30, 80),
     "red": (255, 60, 60),
     "green": (60, 220, 100),
-    "overlay_dark": (0, 0, 0),  # テキスト背景用の半透明オーバーレイ
+    "overlay_dark": (0, 0, 0),
 }
 
 WIDTH = 1920
@@ -51,12 +50,8 @@ PEXELS_CACHE_DIR = Path(__file__).parent.parent / "assets" / "pexels_cache"
 # ===== Pexels API =====
 
 def fetch_pexels_video(query: str, api_key: str, min_duration: int = 30) -> Optional[str]:
-    """
-    Pexels APIから動画を検索してダウンロード、キャッシュパスを返す
-    """
     PEXELS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-    # クエリからキャッシュファイル名を作成
     safe_query = re.sub(r"[^\w]", "_", query)[:40]
     cache_path = PEXELS_CACHE_DIR / f"{safe_query}.mp4"
 
@@ -86,11 +81,9 @@ def fetch_pexels_video(query: str, api_key: str, min_duration: int = 30) -> Opti
             logger.warning(f"Pexels: '{query}' で動画が見つかりません")
             return None
 
-        # min_duration 以上の動画を優先
         long_videos = [v for v in videos if v.get("duration", 0) >= min_duration]
         target = long_videos[0] if long_videos else videos[0]
 
-        # HD (1920x1080) または最大サイズのファイルを取得
         video_files = target.get("video_files", [])
         hd_files = [f for f in video_files if f.get("width", 0) >= 1920]
         if not hd_files:
@@ -115,33 +108,24 @@ def fetch_pexels_video(query: str, api_key: str, min_duration: int = 30) -> Opti
         return None
 
 
-def get_background_video(keywords: List[str], api_key: str, duration: float) -> Optional[mp.VideoFileClip]:
-    """
-    キーワードリストから背景動画を取得してループ/トリムして返す
-    """
-    # 試すクエリ順: トピック固有 → 汎用フォールバック
-    queries = keywords + ["technology news", "finance market", "city night", "abstract tech"]
-
-    for query in queries:
-        path = fetch_pexels_video(query, api_key)
-        if path:
-            try:
-                clip = mp.VideoFileClip(path).without_audio()
-                # 必要な長さにループ
-                if clip.duration < duration:
-                    n_loops = int(duration / clip.duration) + 1
-                    clip = mp.concatenate_videoclips([clip] * n_loops)
-                clip = clip.subclip(0, duration)
-                # 1920x1080 にリサイズ (PIL.LANCZOS を直接使用して moviepy の ANTIALIAS 依存を回避)
-                clip = clip.fl_image(
-                    lambda f: np.array(Image.fromarray(f).resize((WIDTH, HEIGHT), Image.LANCZOS))
-                )
-                return clip
-            except Exception as e:
-                logger.warning(f"動画クリップ読み込み失敗 ({path}): {e}")
-                continue
-
-    return None
+def _resize_video_ffmpeg(input_path: str, width: int, height: int) -> str:
+    """ffmpegで動画をリサイズしてキャッシュファイルに保存。"""
+    base = input_path.rsplit(".", 1)[0]
+    resized_path = f"{base}_{width}x{height}.mp4"
+    if os.path.exists(resized_path):
+        return resized_path
+    result = subprocess.run(
+        [
+            "ffmpeg", "-y", "-i", input_path,
+            "-vf", f"scale={width}:{height}",
+            "-c:v", "libx264", "-preset", "ultrafast", "-crf", "23",
+            "-an", resized_path,
+        ],
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(f"ffmpeg resize failed: {result.stderr.decode(errors='replace')}")
+    return resized_path
 
 
 # ===== フォント =====
@@ -197,29 +181,15 @@ def create_overlay_image(
     width: int = WIDTH,
     height: int = HEIGHT,
 ) -> np.ndarray:
-    """
-    背景動画の上に重ねるテキストオーバーレイ画像を生成 (RGBA)
-    背景動画がある場合は透明背景、ない場合は塗りつぶし背景
-    """
-    use_transparent = frame_data.get("has_bg_video", False)
-
-    if use_transparent:
-        img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-    else:
-        img = Image.new("RGBA", (width, height), (*COLORS["bg_dark"], 255))
-
+    # 常に透明ベース — 背景 (Pexels動画 or アニメーション) を透かして見せる
+    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
     draw = ImageDraw.Draw(img)
-
-    date_str = frame_data.get("date_str", "")
-    episode_num = frame_data.get("episode_num", 1)
-    alpha_panel = 200  # パネル透明度
+    alpha_panel = 155  # 200→155: パネルを半透明にして背景を見せる
 
     if frame_type == "intro":
         _draw_intro_overlay(draw, frame_data, alpha_panel)
-
     elif frame_type == "segment":
         _draw_segment_overlay(draw, frame_data, alpha_panel)
-
     elif frame_type == "outro":
         _draw_outro_overlay(draw, frame_data, alpha_panel)
 
@@ -227,56 +197,47 @@ def create_overlay_image(
 
 
 def _draw_rounded_rect(draw: ImageDraw.Draw, xy: tuple, fill: tuple, radius: int = 12):
-    """角丸矩形を描画 (RGBA対応)"""
     x0, y0, x1, y1 = xy
     draw.rounded_rectangle([x0, y0, x1, y1], radius=radius, fill=fill)
 
 
 def _draw_intro_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
-    alpha_panel = alpha
-
-    # 上部: ロゴバー
-    _draw_rounded_rect(draw, (0, 0, WIDTH, 90), (*COLORS["bg_dark"], alpha_panel), radius=0)
+    _draw_rounded_rect(draw, (0, 0, WIDTH, 90), (*COLORS["bg_dark"], alpha), radius=0)
     draw.rectangle([(0, 85), (WIDTH, 90)], fill=(*COLORS["accent_cyan"], 255))
 
     font_logo = load_font(42, bold=True)
-    draw.text((50, 20), "⚡ AIテックマネー速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
+    draw.text((50, 20), "◆ テック速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
 
-    # 中央: メインタイトルパネル
     panel_top = 130
     panel_bot = 460
     _draw_rounded_rect(
         draw, (80, panel_top, WIDTH - 80, panel_bot),
-        (0, 0, 0, int(alpha_panel * 0.85)),
+        (0, 0, 0, int(alpha * 0.85)),
         radius=16,
     )
-    # 左アクセントライン
     draw.rectangle([(80, panel_top), (88, panel_bot)], fill=(*COLORS["accent_cyan"], 255))
 
     title_font = load_font(76, bold=True)
-    draw.text((120, panel_top + 30), "AIテックマネー速報", fill=(*COLORS["accent_cyan"], 255), font=title_font)
+    draw.text((120, panel_top + 30), "テック速報", fill=(*COLORS["accent_cyan"], 255), font=title_font)
 
     date_font = load_font(46)
     draw.text((120, panel_top + 125), data.get("date_str", ""), fill=(*COLORS["accent_gold"], 255), font=date_font)
 
-    # ハイライト
     hl_font = load_font(34)
     y = panel_top + 210
     for i, hl in enumerate(data.get("highlights", [])[:5], 1):
         draw.text((120, y), f"▶  {hl[:55]}", fill=(*COLORS["text_white"], 230), font=hl_font)
         y += 48
 
-    # 下部ティッカー
     _draw_ticker(draw, data.get("ticker_text", ""), alpha)
 
 
 def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
-    # ヘッダーバー
     _draw_rounded_rect(draw, (0, 0, WIDTH, 90), (*COLORS["bg_dark"], alpha), radius=0)
     draw.rectangle([(0, 85), (WIDTH, 90)], fill=(*COLORS["accent_cyan"], 255))
 
     font_logo = load_font(38, bold=True)
-    draw.text((50, 22), "⚡ AIテックマネー速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
+    draw.text((50, 22), "◆ テック速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
 
     font_date = load_font(26)
     date_text = f"#{data.get('episode_num', 1):04d}  {data.get('date_str', '')}"
@@ -284,13 +245,11 @@ def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
     text_w = bbox[2] - bbox[0]
     draw.text((WIDTH - text_w - 50, 30), date_text, fill=(*COLORS["text_gray"], 255), font=font_date)
 
-    # トピックバッジ
     badge_font = load_font(28, bold=True)
     badge_text = f"TOPIC {data.get('topic_num', 1)}/{data.get('total_topics', 3)}"
     _draw_rounded_rect(draw, (50, 105, 290, 150), (*COLORS["accent_gold"], 230), radius=8)
     draw.text((65, 113), badge_text, fill=(*COLORS["bg_dark"], 255), font=badge_font)
 
-    # 見出しパネル
     headline = data.get("headline", "")
     headline_font = load_font(58, bold=True)
     headline_lines = wrap_text(headline, headline_font, WIDTH - 140)
@@ -308,7 +267,6 @@ def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
     draw.rectangle([(70, y + 8), (420, y + 12)], fill=(*COLORS["accent_cyan"], 255))
     y += 28
 
-    # スクリプトプレビューパネル
     preview_text = data.get("script_preview", "")
     if preview_text:
         preview_font = load_font(33)
@@ -324,7 +282,6 @@ def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
             draw.text((70, yp), line, fill=(*COLORS["text_gray"], 240), font=preview_font)
             yp += 46
 
-    # キーポイント
     key_point = data.get("key_point", "")
     if key_point:
         kp_font = load_font(30, bold=True)
@@ -332,7 +289,6 @@ def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
         draw.rectangle([(50, HEIGHT - 220), (60, HEIGHT - 150)], fill=(*COLORS["accent_cyan"], 255))
         draw.text((80, HEIGHT - 206), f"POINT: {key_point[:80]}", fill=(*COLORS["accent_cyan"], 255), font=kp_font)
 
-    # お金角度
     money_angle = data.get("money_angle", "")
     if money_angle:
         money_font = load_font(28)
@@ -340,7 +296,6 @@ def _draw_segment_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
         draw.rectangle([(50, HEIGHT - 140), (60, HEIGHT - 75)], fill=(*COLORS["green"], 255))
         draw.text((75, HEIGHT - 128), f"💰 {money_angle[:90]}", fill=(*COLORS["green"], 255), font=money_font)
 
-    # ティッカー
     _draw_ticker(draw, data.get("ticker_text", ""), alpha)
 
 
@@ -349,9 +304,8 @@ def _draw_outro_overlay(draw: ImageDraw.Draw, data: dict, alpha: int):
     draw.rectangle([(0, 85), (WIDTH, 90)], fill=(*COLORS["accent_cyan"], 255))
 
     font_logo = load_font(38, bold=True)
-    draw.text((50, 22), "⚡ AIテックマネー速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
+    draw.text((50, 22), "◆ テック速報", fill=(*COLORS["accent_cyan"], 255), font=font_logo)
 
-    # センターパネル
     _draw_rounded_rect(draw, (150, 220, WIDTH - 150, 620), (0, 0, 0, 200), radius=20)
 
     outro_font = load_font(56, bold=True)
@@ -389,8 +343,6 @@ def _draw_ticker(draw: ImageDraw.Draw, ticker_text: str, alpha: int):
 # ===== 字幕サポート =====
 
 def load_subtitles(audio_path: str) -> List[dict]:
-    """音声ファイルと同ディレクトリの subtitles.json を読み込む"""
-    import json
     subtitles_path = os.path.join(os.path.dirname(audio_path), "subtitles.json")
     if not os.path.exists(subtitles_path):
         return []
@@ -402,73 +354,157 @@ def load_subtitles(audio_path: str) -> List[dict]:
         return []
 
 
-def find_active_subtitle(subtitles: List[dict], t: float) -> Optional[dict]:
-    """時刻 t に対応する字幕エントリを返す"""
+# ===== ffmpeg直接レンダリング =====
+
+def _time_to_ass(seconds: float) -> str:
+    """秒数を ASS 形式時刻文字列に変換 (H:MM:SS.cs)"""
+    h = int(seconds // 3600)
+    m = int((seconds % 3600) // 60)
+    s = int(seconds % 60)
+    cs = min(99, int(round((seconds % 1) * 100)))
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def _write_ass_file(
+    subtitles: List[dict],
+    output_path: str,
+    clip_start_time: float,
+    clip_duration: float,
+) -> None:
+    """クリップ内相対時刻で ASS 字幕ファイルを生成"""
+    clip_end = clip_start_time + clip_duration
+    header = "\n".join([
+        "[Script Info]",
+        "ScriptType: v4.00+",
+        f"PlayResX: {WIDTH}",
+        f"PlayResY: {HEIGHT}",
+        "WrapStyle: 0",
+        "",
+        "[V4+ Styles]",
+        "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
+        "Style: NANAMI,Yu Gothic,38,&H00D4FFFF,&H000000FF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,1,2,1,2,40,40,90,1",
+        "Style: KEITA,Yu Gothic,38,&H0000D7FF,&H000000FF,&H00000000,&HB4000000,-1,0,0,0,100,100,0,0,1,2,1,2,40,40,90,1",
+        "",
+        "[Events]",
+        "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text",
+    ])
+    dialogues = []
     for sub in subtitles:
-        if sub["start"] <= t < sub["end"]:
-            return sub
-    return None
+        s_start, s_end = sub["start"], sub["end"]
+        if s_end <= clip_start_time or s_start >= clip_end:
+            continue
+        rel_s = max(0.0, s_start - clip_start_time)
+        rel_e = min(clip_duration, s_end - clip_start_time)
+        speaker = sub.get("speaker", "NANAMI")
+        style = "NANAMI" if speaker == "NANAMI" else "KEITA"
+        speaker_name = sub.get("speaker_name", "ナナミ")
+        text = (sub.get("text", "")
+                .replace("\\", "\\\\")
+                .replace("{", "\\{")
+                .replace("}", "\\}"))
+        dialogues.append(
+            f"Dialogue: 0,{_time_to_ass(rel_s)},{_time_to_ass(rel_e)},{style},,0,0,0,,{{\\an2}}{speaker_name}: {text}"
+        )
+    with open(output_path, "w", encoding="utf-8-sig") as f:
+        f.write(header + "\n" + "\n".join(dialogues) + "\n")
 
 
-def render_subtitle_on_frame(frame: np.ndarray, subtitle: dict) -> np.ndarray:
-    """フレームに字幕を合成して返す (numpy array → numpy array)"""
-    img = Image.fromarray(frame, "RGB").convert("RGBA")
-    draw = ImageDraw.Draw(img)
+def _render_clip_via_ffmpeg(
+    bg_video_path: Optional[str],
+    overlay_arr: np.ndarray,
+    duration: float,
+    fps: int,
+    output_path: str,
+    codec: str = "libx264",
+    ass_path: Optional[str] = None,
+    fade_in_sec: float = 0.0,
+    fade_out_sec: float = 0.0,
+    width: int = WIDTH,
+    height: int = HEIGHT,
+) -> str:
+    """
+    ffmpeg filter_complex で背景動画 + オーバーレイ PNG + ASS字幕を合成エンコード。
+    Python フレームループなし → NVENC GPU 使用率最大化。
+    """
+    tmp_ov_fd, tmp_ov_path = tempfile.mkstemp(suffix=".png")
+    os.close(tmp_ov_fd)
+    try:
+        Image.fromarray(overlay_arr, "RGBA").save(tmp_ov_path)
 
-    speaker = subtitle.get("speaker", "NANAMI")
-    speaker_name = subtitle.get("speaker_name", "ナナミ")
-    text = subtitle.get("text", "")
+        inputs: List[str] = []
+        filter_chains: List[str] = []
+        vid_idx = 0
 
-    # スピーカーカラー
-    speaker_color = COLORS["accent_cyan"] if speaker == "NANAMI" else COLORS["accent_gold"]
+        if bg_video_path:
+            inputs += ["-stream_loop", "-1", "-i", bg_video_path]
+            inputs += ["-i", tmp_ov_path]
+            filter_chains.append(
+                f"[0:v]trim=duration={duration:.3f},setpts=PTS-STARTPTS[bg];"
+                f"[bg][1:v]overlay=0:0:format=auto[v{vid_idx}]"
+            )
+        else:
+            # Pexels なし: geq で流れるテックウェーブ背景を生成
+            inputs += [
+                "-f", "lavfi",
+                "-i", f"color=black:size={width}x{height}:rate={fps}:duration={duration:.3f}",
+            ]
+            inputs += ["-i", tmp_ov_path]
+            wave = (
+                f"[0:v]geq="
+                f"r='clip(8+18*sin(2*PI*(T*0.07+X*0.002+Y*0.001)),0,255)':"
+                f"g='clip(10+22*sin(2*PI*(T*0.05+X*0.0015))*cos(2*PI*(T*0.08+Y*0.002)),0,255)':"
+                f"b='clip(28+62*sin(2*PI*(T*0.04+X*0.001))*sin(2*PI*(T*0.06+Y*0.0015)),0,255)'[bg_wave];"
+                f"[bg_wave][1:v]overlay=0:0:format=auto[v{vid_idx}]"
+            )
+            filter_chains.append(wave)
 
-    font_sub = load_font(38)
-    font_name = load_font(28, bold=True)
+        prev = f"[v{vid_idx}]"
+        vid_idx += 1
 
-    # テキスト折り返し (最大3行)
-    sub_lines = wrap_text(text, font_sub, WIDTH - 300)[:3]
+        if ass_path and os.path.exists(ass_path):
+            # Windows パス: バックスラッシュ→スラッシュ、コロンをエスケープ
+            ass_esc = ass_path.replace("\\", "/").replace(":", "\\:")
+            filter_chains.append(f"{prev}ass=filename='{ass_esc}'[v{vid_idx}]")
+            prev = f"[v{vid_idx}]"
+            vid_idx += 1
 
-    line_h = 47
-    bar_h = max(72, len(sub_lines) * line_h + 26)
-    # ティッカーバー (下60px) のすぐ上に配置
-    bar_bot = HEIGHT - 65
-    bar_top = bar_bot - bar_h
+        fade_parts: List[str] = []
+        if fade_in_sec > 0:
+            fade_parts.append(f"fade=t=in:st=0:d={fade_in_sec:.3f}")
+        if fade_out_sec > 0:
+            st_out = max(0.0, duration - fade_out_sec)
+            fade_parts.append(f"fade=t=out:st={st_out:.3f}:d={fade_out_sec:.3f}")
+        if fade_parts:
+            filter_chains.append(f"{prev}{','.join(fade_parts)}[v{vid_idx}]")
+            prev = f"[v{vid_idx}]"
+            vid_idx += 1
 
-    # 背景パネル
-    _draw_rounded_rect(draw, (20, bar_top, WIDTH - 20, bar_bot), (0, 0, 0, 200), radius=10)
-    # 左アクセントライン
-    draw.rectangle([(20, bar_top), (28, bar_bot)], fill=(*speaker_color, 255))
+        filter_complex = ";".join(filter_chains)
 
-    # スピーカー名バッジ
-    name_bbox = draw.textbbox((0, 0), speaker_name, font=font_name)
-    name_w = name_bbox[2] - name_bbox[0]
-    badge_x1 = 36
-    badge_x2 = badge_x1 + name_w + 20
-    _draw_rounded_rect(draw, (badge_x1, bar_top + 12, badge_x2, bar_top + 12 + 34), (*speaker_color, 220), radius=6)
-    draw.text((badge_x1 + 8, bar_top + 15), speaker_name, fill=(*COLORS["bg_dark"], 255), font=font_name)
+        cmd = ["ffmpeg", "-y"] + inputs + [
+            "-filter_complex", filter_complex,
+            "-map", prev,
+            "-c:v", codec,
+            "-t", f"{duration:.3f}",
+            "-an",
+        ]
+        if codec == "h264_nvenc":
+            cmd += ["-preset", "p4", "-rc:v", "vbr", "-cq:v", "20", "-pix_fmt", "yuv420p"]
+        else:
+            cmd += ["-preset", "fast", "-crf", "18", "-pix_fmt", "yuv420p"]
+        cmd.append(output_path)
 
-    # 字幕テキスト本文
-    text_x = badge_x2 + 18
-    text_y = bar_top + 13
-    for line in sub_lines:
-        draw.text((text_x, text_y), line, fill=(255, 255, 255, 255), font=font_sub)
-        text_y += line_h
+        result = subprocess.run(cmd, capture_output=True)
+        if result.returncode != 0:
+            err = result.stderr.decode(errors="replace")
+            raise RuntimeError(f"ffmpegクリップ生成失敗:\n{err[-1500:]}")
 
-    return np.array(img.convert("RGB"))
-
-
-# ===== フォールバック用背景 (Pexels失敗時) =====
-
-def create_solid_background_frame(width: int = WIDTH, height: int = HEIGHT) -> np.ndarray:
-    img = Image.new("RGB", (width, height), COLORS["bg_dark"])
-    draw = ImageDraw.Draw(img)
-    top_color = np.array(COLORS["bg_dark"])
-    bottom_color = np.array([20, 30, 70])
-    for y in range(height):
-        ratio = y / height
-        color = tuple((top_color * (1 - ratio) + bottom_color * ratio).astype(int))
-        draw.line([(0, y), (width, y)], fill=color)
-    return np.array(img)
+        return output_path
+    finally:
+        try:
+            os.unlink(tmp_ov_path)
+        except Exception:
+            pass
 
 
 # ===== メイン動画生成 =====
@@ -486,32 +522,45 @@ def generate_video(
     """
     スクリプトデータと音声から動画を生成
 
-    Args:
-        script_data: スクリプトデータ
-        audio_path: 音声ファイルのパス (.mp3)
-        output_path: 出力動画パス (.mp4)
-        date_str: 表示用日付文字列
-        episode_num: エピソード番号
-        bgm_path: BGM音楽ファイルパス (オプション)
-        pexels_api_key: Pexels APIキー (環境変数 PEXELS_API_KEY からも取得可)
-    Returns:
-        出力ファイルパス
+    ffmpeg filter_complex で全合成 → NVENC GPU を最大活用
+    tqdm で クリップ単位の進捗表示
     """
+    from tqdm import tqdm
+
     logger.info(f"動画生成開始: {output_path}")
 
     if pexels_api_key is None:
         pexels_api_key = os.environ.get("PEXELS_API_KEY")
 
-    main_audio = mp.AudioFileClip(audio_path)
-    total_duration = main_audio.duration
+    # 音声長を ffprobe で取得
+    dur_result = subprocess.run(
+        [
+            "ffprobe", "-v", "error",
+            "-show_entries", "format=duration",
+            "-of", "default=noprint_wrappers=1:nokey=1",
+            audio_path,
+        ],
+        capture_output=True, text=True,
+    )
+    total_duration = float(dur_result.stdout.strip())
     logger.info(f"音声長: {total_duration:.1f}秒 ({total_duration/60:.1f}分)")
 
     segments = script_data.get("segments", [])
+
+    # segments が空の場合、full_script の [NANAMI:headline] タグからトピックを復元
+    if not segments:
+        full_script = script_data.get("full_script", "")
+        headlines = re.findall(r'\[NANAMI:headline\]\s*(.+)', full_script)
+        segments = [{"headline": h.strip(), "key_point": "", "money_angle": ""} for h in headlines]
+        if segments:
+            logger.info(f"segmentsが空のためfull_scriptから{len(segments)}件復元")
+        else:
+            logger.warning("segmentsもfull_scriptのheadlineも見つかりません")
+
     total_topics = len(segments)
 
     ticker_topics = " | ".join([seg.get("headline", "") for seg in segments])
     ticker_text = f"本日のニュース: {ticker_topics} | チャンネル登録お願いします！"
-
     highlights = [seg.get("headline", "") for seg in segments[:5]]
 
     intro_duration = 30.0
@@ -519,94 +568,34 @@ def generate_video(
     segment_total = total_duration - intro_duration - outro_duration
     segment_duration = segment_total / max(total_topics, 1)
 
-    # ===== 字幕の読み込み =====
     subtitles = load_subtitles(audio_path)
-    logger.info(f"字幕エントリ: {len(subtitles)}件 {'(字幕なし)' if not subtitles else ''}")
+    logger.info(f"字幕エントリ: {len(subtitles)}件")
 
-    # ===== Pexels背景動画の準備 =====
+    # GPU 検出
+    _nvenc_ok = subprocess.run(["nvidia-smi"], capture_output=True).returncode == 0
+    codec = "h264_nvenc" if _nvenc_ok else "libx264"
+    logger.info(f"エンコーダー: {codec} ({'GPU' if _nvenc_ok else 'CPU'})")
+
     use_pexels = bool(pexels_api_key)
     logger.info(f"Pexels背景動画: {'有効' if use_pexels else '無効 (APIキーなし)'}")
 
-    def make_clip_with_bg(
-        bg_keywords: List[str],
-        overlay_type: str,
-        overlay_data: dict,
-        duration: float,
-        clip_start_time: float = 0.0,
-        subtitles: Optional[List[dict]] = None,
-    ) -> mp.VideoClip:
-        overlay_data["has_bg_video"] = use_pexels
-        overlay_arr = create_overlay_image(overlay_type, overlay_data)
-        overlay_img = Image.fromarray(overlay_arr, "RGBA")
-        overlay_rgb = np.array(overlay_img.convert("RGB"))
-        overlay_alpha = np.array(overlay_img.split()[3]) / 255.0  # (H, W)
+    # クリップ仕様リスト: (type, bg_keywords, overlay_data, duration, start_time, fade_in, fade_out)
+    clip_specs: List[tuple] = []
+    current_time = 0.0
 
-        if use_pexels:
-            bg_clip = get_background_video(bg_keywords, pexels_api_key, duration)
-        else:
-            bg_clip = None
-
-        if bg_clip is not None:
-            # 背景動画にオーバーレイを合成 → さらに字幕を重ねる
-            def make_frame(t):
-                bg_frame = bg_clip.get_frame(t).astype(np.float32)
-                ov = overlay_rgb.astype(np.float32)
-                alpha_3d = overlay_alpha[:, :, np.newaxis]
-                composited = (bg_frame * (1 - alpha_3d) + ov * alpha_3d).astype(np.uint8)
-                if subtitles:
-                    sub = find_active_subtitle(subtitles, clip_start_time + t)
-                    if sub:
-                        composited = render_subtitle_on_frame(composited, sub)
-                return composited
-
-            clip = mp.VideoClip(make_frame, duration=duration)
-        else:
-            # Pexels失敗時: 単色背景 + オーバーレイ
-            bg_arr = create_solid_background_frame()
-            static_frame = (
-                bg_arr.astype(np.float32) * (1 - overlay_alpha[:, :, np.newaxis])
-                + overlay_rgb.astype(np.float32) * overlay_alpha[:, :, np.newaxis]
-            ).astype(np.uint8)
-
-            if subtitles:
-                def make_frame(t):
-                    sub = find_active_subtitle(subtitles, clip_start_time + t)
-                    if sub:
-                        return render_subtitle_on_frame(static_frame, sub)
-                    return static_frame
-                clip = mp.VideoClip(make_frame, duration=duration)
-            else:
-                clip = ImageClip(static_frame, duration=duration)
-
-        return clip
-
-    clips = []
-    clip_start_time = 0.0
-
-    # イントロ
-    logger.info("イントロクリップ生成中...")
     intro_data = {
-        "channel_name": script_data.get("title", "AIテックマネー速報"),
+        "channel_name": script_data.get("title", "テック速報"),
         "date_str": date_str,
         "highlights": highlights,
         "ticker_text": ticker_text,
         "episode_num": episode_num,
     }
-    intro_clip = make_clip_with_bg(
-        ["news studio", "technology broadcast"],
-        "intro", intro_data, intro_duration,
-        clip_start_time=clip_start_time,
-        subtitles=subtitles or None,
-    ).fx(fadein, 1.0)
-    clips.append(intro_clip)
-    clip_start_time += intro_duration
+    clip_specs.append(("intro", ["news studio", "technology broadcast"], intro_data, intro_duration, current_time, True, False))
+    current_time += intro_duration
 
-    # セグメント
     for i, seg in enumerate(segments, 1):
-        logger.info(f"セグメント {i}/{total_topics} クリップ生成中...")
         headline = seg.get("headline", "")
         seg_keywords = _headline_to_keywords(headline)
-
         seg_data = {
             "date_str": date_str,
             "episode_num": episode_num,
@@ -618,68 +607,121 @@ def generate_video(
             "money_angle": seg.get("money_angle", ""),
             "ticker_text": ticker_text,
         }
-        seg_clip = make_clip_with_bg(
-            seg_keywords, "segment", seg_data, segment_duration,
-            clip_start_time=clip_start_time,
-            subtitles=subtitles or None,
-        )
-        clips.append(seg_clip)
-        clip_start_time += segment_duration
+        clip_specs.append(("segment", seg_keywords, seg_data, segment_duration, current_time, False, False))
+        current_time += segment_duration
 
-    # アウトロ
-    logger.info("アウトロクリップ生成中...")
     outro_data = {
         "date_str": date_str,
         "episode_num": episode_num,
         "ticker_text": ticker_text,
     }
-    outro_clip = make_clip_with_bg(
-        ["thank you subscribe", "city lights"],
-        "outro", outro_data, outro_duration,
-        clip_start_time=clip_start_time,
-        subtitles=subtitles or None,
-    ).fx(fadeout, 1.0)
-    clips.append(outro_clip)
+    clip_specs.append(("outro", ["thank you subscribe", "city lights"], outro_data, outro_duration, current_time, False, True))
 
-    # ===== 結合 =====
-    logger.info("クリップ結合中...")
-    video = mp.concatenate_videoclips(clips, method="compose")
+    tmp_dir = tempfile.mkdtemp(prefix="radio_video_")
+    clip_files: List[str] = []
 
-    # ===== 音声 =====
-    if bgm_path and os.path.exists(bgm_path):
-        bgm = mp.AudioFileClip(bgm_path).volumex(0.15)
-        if bgm.duration < total_duration:
-            bgm = mp.afx.audio_loop(bgm, duration=total_duration)
-        bgm = bgm.subclip(0, total_duration)
-        final_audio = mp.CompositeAudioClip([main_audio, bgm])
-    else:
-        final_audio = main_audio
+    try:
+        logger.info(f"クリップ生成開始: {len(clip_specs)}個 [{codec}]")
 
-    video = video.set_audio(final_audio)
-    video = video.set_duration(total_duration)
+        with tqdm(total=len(clip_specs), desc="クリップ生成", unit="clip", ncols=80) as pbar:
+            for idx, (clip_type, bg_keywords, overlay_data, duration, start_time, fade_in, fade_out) in enumerate(clip_specs):
+                pbar.set_description(f"[{idx+1}/{len(clip_specs)}] {clip_type}")
 
-    # ===== 出力 =====
-    os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+                overlay_data["has_bg_video"] = use_pexels
+                overlay_arr = create_overlay_image(clip_type, overlay_data)
 
-    video.write_videofile(
-        output_path,
-        fps=fps,
-        codec="libx264",
-        audio_codec="aac",
-        preset="fast",
-        threads=4,
-        logger=None,
-        remove_temp=False,
-    )
+                # 背景動画パス取得
+                bg_video_path: Optional[str] = None
+                if use_pexels:
+                    fallback_queries = ["technology news", "finance market", "city night", "abstract tech"]
+                    for kw in bg_keywords + fallback_queries:
+                        p = fetch_pexels_video(kw, pexels_api_key)
+                        if p:
+                            try:
+                                bg_video_path = _resize_video_ffmpeg(p, WIDTH, HEIGHT)
+                                break
+                            except Exception as e:
+                                logger.warning(f"リサイズ失敗 ({kw}): {e}")
 
-    logger.info(f"動画生成完了: {output_path}")
-    return output_path
+                # ASS 字幕ファイル
+                ass_path: Optional[str] = None
+                if subtitles:
+                    ass_path = os.path.join(tmp_dir, f"clip_{idx:03d}.ass")
+                    _write_ass_file(subtitles, ass_path, start_time, duration)
+
+                clip_out = os.path.join(tmp_dir, f"clip_{idx:03d}.mp4")
+                _render_clip_via_ffmpeg(
+                    bg_video_path=bg_video_path,
+                    overlay_arr=overlay_arr,
+                    duration=duration,
+                    fps=fps,
+                    output_path=clip_out,
+                    codec=codec,
+                    ass_path=ass_path,
+                    fade_in_sec=1.0 if fade_in else 0.0,
+                    fade_out_sec=1.0 if fade_out else 0.0,
+                )
+                clip_files.append(clip_out)
+                pbar.update(1)
+
+        # ffmpeg concat でクリップ結合
+        logger.info("クリップ結合中 (ffmpeg concat)...")
+        concat_list = os.path.join(tmp_dir, "concat.txt")
+        with open(concat_list, "w", encoding="utf-8") as f:
+            for cf in clip_files:
+                f.write(f"file '{cf.replace(chr(92), '/')}'\n")
+
+        video_no_audio = os.path.join(tmp_dir, "video_no_audio.mp4")
+        result = subprocess.run(
+            ["ffmpeg", "-y", "-f", "concat", "-safe", "0",
+             "-i", concat_list, "-c", "copy", video_no_audio],
+            capture_output=True,
+        )
+        if result.returncode != 0:
+            raise RuntimeError(f"concat失敗: {result.stderr.decode(errors='replace')[-500:]}")
+
+        # 音声追加
+        logger.info("音声追加中...")
+        os.makedirs(os.path.dirname(output_path) or ".", exist_ok=True)
+
+        if bgm_path and os.path.exists(bgm_path):
+            audio_filter = (
+                f"[1:a]atrim=duration={total_duration:.3f},asetpts=PTS-STARTPTS[main];"
+                f"[2:a]aloop=loop=-1:size=2000000000,atrim=duration={total_duration:.3f},volume=0.15[bgm];"
+                f"[main][bgm]amix=inputs=2:duration=first[a]"
+            )
+            result = subprocess.run([
+                "ffmpeg", "-y",
+                "-i", video_no_audio,
+                "-i", audio_path,
+                "-stream_loop", "-1", "-i", bgm_path,
+                "-filter_complex", audio_filter,
+                "-map", "0:v", "-map", "[a]",
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-t", f"{total_duration:.3f}",
+                output_path,
+            ], capture_output=True)
+        else:
+            result = subprocess.run([
+                "ffmpeg", "-y",
+                "-i", video_no_audio,
+                "-i", audio_path,
+                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                "-shortest",
+                output_path,
+            ], capture_output=True)
+
+        if result.returncode != 0:
+            raise RuntimeError(f"音声追加失敗: {result.stderr.decode(errors='replace')[-500:]}")
+
+        logger.info(f"動画生成完了: {output_path}")
+        return output_path
+
+    finally:
+        shutil.rmtree(tmp_dir, ignore_errors=True)
 
 
 def _headline_to_keywords(headline: str) -> List[str]:
-    """
-    日本語の見出しから英語の検索キーワードを推定する簡易マッピング
-    """
     keyword_map = [
         (["AI", "人工知能", "ChatGPT", "GPT", "LLM", "機械学習"], "artificial intelligence technology"),
         (["株", "株式", "市場", "相場", "日経", "NYSE"], "stock market trading"),
@@ -692,11 +734,9 @@ def _headline_to_keywords(headline: str) -> List[str]:
         (["サイバー", "セキュリティ", "ハッキング"], "cybersecurity technology"),
         (["宇宙", "SpaceX", "NASA", "ロケット"], "space rocket launch"),
     ]
-
     for keywords, english_query in keyword_map:
         if any(kw in headline for kw in keywords):
             return [english_query, "technology news"]
-
     return ["technology news", "business finance"]
 
 
@@ -714,7 +754,6 @@ def create_thumbnail(
     if pexels_api_key is None:
         pexels_api_key = os.environ.get("PEXELS_API_KEY")
 
-    # 背景: Pexels画像 or グラデーション
     bg_img = None
     if pexels_api_key:
         try:
@@ -734,7 +773,6 @@ def create_thumbnail(
                         from io import BytesIO
                         bg_img = Image.open(BytesIO(photo_resp.content)).convert("RGB")
                         bg_img = bg_img.resize((width, height))
-                        # 少し暗くする
                         bg_arr = np.array(bg_img).astype(np.float32) * 0.45
                         bg_img = Image.fromarray(bg_arr.astype(np.uint8))
         except Exception as e:
@@ -759,7 +797,6 @@ def create_thumbnail(
     lines = wrap_text(thumbnail_text, big_font, width - 100)
     y = 70
     for line in lines[:2]:
-        # シャドウ
         draw.text((55, y + 4), line, fill=(0, 0, 0, 200), font=big_font)
         draw.text((50, y), line, fill=(*COLORS["accent_gold"], 255), font=big_font)
         y += 108

@@ -4,8 +4,12 @@
 output/
 logs/
 assets/pexels_cache/
+assets/shorts_img_cache/
 __pycache__/
 *.pyc
+*.mp4
+*.mp3
 accounts.db
 youtube_token.json
+youtube_stats_token.json
 *.log

@@ -25,9 +25,9 @@ class Config:
     youtube_client_secrets_file: str = field(default_factory=lambda: os.getenv("YOUTUBE_CLIENT_SECRETS_FILE", "client_secrets.json"))
 
     # ===== チャンネル設定 =====
-    # 分野: "tech_finance" が最も高CPM
-    channel_theme: str = "tech_finance"  # tech_finance / tech / finance / crypto
-    channel_name: str = "AIテックマネー速報"
+    # 分野: tech/IT/AIに特化
+    channel_theme: str = "tech"  # tech / tech_finance / finance / crypto
+    channel_name: str = "テック速報"
     language: str = "ja"  # ja=日本語
 
     # ===== コンテンツ設定 =====
@@ -42,21 +42,18 @@ class Config:
         "twitter",      # Twitter API (有料枠あれば)
     ])
 
-    # RSS feeds - IT + 金融の高CPM組み合わせ
+    # RSS feeds - テック/IT/AI系
     rss_feeds: List[dict] = field(default_factory=lambda: [
         {"url": "https://feeds.japan.cnet.com/rss/cnet/all.rdf", "category": "tech"},
         {"url": "https://rss.itmedia.co.jp/rss/2.0/itmedia_all.xml", "category": "tech"},
         {"url": "https://www.gizmodo.jp/index.xml", "category": "tech"},
         {"url": "https://gigazine.net/news/rss_2.0/", "category": "tech"},
-        # 金融系
-        {"url": "https://jp.reuters.com/tools/rss/article/topNews.rss", "category": "finance"},
-        {"url": "https://www.bloomberg.co.jp/feeds/bbiz", "category": "finance"},
     ])
 
-    # Reddit subreddits
+    # Reddit subreddits - テック/IT/AI系
     reddit_subreddits: List[str] = field(default_factory=lambda: [
         "technology", "artificial", "MachineLearning",
-        "programming", "stocks", "investing", "CryptoCurrency"
+        "programming", "OpenAI", "ChatGPT", "LocalLLaMA"
     ])
 
     # ===== 音声設定 =====
@@ -85,12 +82,25 @@ class Config:
     youtube_category_id: str = "28"  # 28=Science & Technology
     youtube_privacy: str = "public"  # public / private / unlisted
     youtube_tags: List[str] = field(default_factory=lambda: [
-        "AI", "テック", "投資", "株", "ニュース", "最新情報",
-        "人工知能", "テクノロジー", "副業", "お金", "ITニュース"
+        "AI", "テック速報", "ITニュース", "人工知能", "テクノロジー",
+        "最新情報", "ChatGPT", "生成AI", "テック", "IT", "ニュース"
     ])
 
+    # ===== Shorts 設定 =====
+    generate_shorts: bool = True   # True = メイン動画と同時に Shorts も生成・投稿
+    fal_api_key: str = field(default_factory=lambda: os.getenv("FAL_API_KEY", ""))
+    # fal_api_key が空の場合: Pexels 縦クロップ → グラデーションにフォールバック
+
     # ===== スケジューラー設定 =====
-    daily_run_time: str = "07:00"  # 毎朝7時に実行
+    # メイン動画 + Shorts: 1日1回
+    main_run_time: str = "05:00"
+    # Shorts のみ: 1日2回 (メイン動画は生成しない)
+    shorts_only_times: List[str] = field(default_factory=lambda: ["12:00", "18:00"])
+
+    # ===== LINE通知設定 =====
+    line_channel_access_token: str = field(default_factory=lambda: os.getenv("LINE_CHANNEL_ACCESS_TOKEN", ""))
+    line_user_id: str = field(default_factory=lambda: os.getenv("LINE_USER_ID", ""))
+    report_time: str = "09:00"  # 日次レポート送信時刻
 
 
 # シングルトン
