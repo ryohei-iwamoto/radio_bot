@@ -360,17 +360,27 @@ def _build_kenburns_clip(
     return output_path
 
 
-def _concat_and_mux(clip_paths: List[str], audio_path: str, output_path: str):
-    """クリップを結合して音声を合成 (-shortest で音声長に合わせる)"""
+def _concat_and_mux(
+    clip_paths: List[str],
+    audio_path: str,
+    output_path: str,
+    bgm_path: Optional[str] = None,
+    bgm_volume: float = 0.07,
+):
+    """
+    クリップを結合して音声を合成。
+    bgm_path が指定されていれば BGM を bgm_volume の音量でナレーションに重ねる。
+    BGM は動画長に合わせてループ再生する。
+    """
     list_fd, list_file = tempfile.mkstemp(suffix=".txt")
     os.close(list_fd)
+    concat_path = output_path.replace(".mp4", "_noaudio.mp4")
     try:
         with open(list_file, "w", encoding="utf-8") as f:
             for p in clip_paths:
                 abs_p = os.path.abspath(p).replace("\\", "/")
                 f.write(f"file '{abs_p}'\n")
 
-        concat_path = output_path.replace(".mp4", "_noaudio.mp4")
         result = subprocess.run(
             [
                 "ffmpeg", "-y",
@@ -385,17 +395,37 @@ def _concat_and_mux(clip_paths: List[str], audio_path: str, output_path: str):
                 f"concat 失敗:\n{result.stderr.decode(errors='replace')[-400:]}"
             )
 
-        result = subprocess.run(
-            [
-                "ffmpeg", "-y",
-                "-i", concat_path,
-                "-i", audio_path,
-                "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
-                "-shortest",
-                output_path,
-            ],
-            capture_output=True,
-        )
+        if bgm_path and os.path.exists(bgm_path):
+            # ナレーション + BGM (ループ) をミックス
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", concat_path,
+                    "-i", audio_path,
+                    "-stream_loop", "-1", "-i", bgm_path,
+                    "-filter_complex",
+                    f"[1:a]volume=1.0[narr];[2:a]volume={bgm_volume}[bgm];[narr][bgm]amix=inputs=2:duration=first[a]",
+                    "-map", "0:v",
+                    "-map", "[a]",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-shortest",
+                    output_path,
+                ],
+                capture_output=True,
+            )
+        else:
+            result = subprocess.run(
+                [
+                    "ffmpeg", "-y",
+                    "-i", concat_path,
+                    "-i", audio_path,
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k",
+                    "-shortest",
+                    output_path,
+                ],
+                capture_output=True,
+            )
+
         if result.returncode != 0:
             raise RuntimeError(
                 f"音声合成失敗:\n{result.stderr.decode(errors='replace')[-400:]}"
@@ -414,6 +444,8 @@ def generate_shorts_video(
     output_path: str,
     fal_api_key: str = None,
     pexels_api_key: str = None,
+    bgm_path: Optional[str] = None,
+    bgm_volume: float = 0.07,
 ) -> str:
     """
     Shorts 動画 (1080×1920) を生成。
@@ -424,6 +456,8 @@ def generate_shorts_video(
         output_path : 出力 mp4 パス
         fal_api_key : fal.ai API キー (未設定時は Pexels → グラデーション)
         pexels_api_key: Pexels API キー
+        bgm_path    : BGM ファイルパス (None の場合は BGM なし)
+        bgm_volume  : BGM 音量比率 (デフォルト 0.07 = ナレーションの7%)
 
     Returns:
         output_path
@@ -475,7 +509,7 @@ def generate_shorts_video(
 
             # ── 5. 結合 + 音声合成 ──
             logger.info("クリップ結合・音声合成中...")
-            _concat_and_mux(clip_paths, audio_path, output_path)
+            _concat_and_mux(clip_paths, audio_path, output_path, bgm_path=bgm_path, bgm_volume=bgm_volume)
 
         finally:
             try:

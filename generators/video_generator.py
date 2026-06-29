@@ -793,48 +793,56 @@ def create_thumbnail(
     thumbnail_text = script_data.get("thumbnail_text", "今日の衝撃ニュース")
     title = script_data.get("title", "")
 
-    # 速報バッジ (左上)
-    badge_font = load_font(30, bold=True)
-    _draw_rounded_rect = lambda draw, xy, fill, r=8: draw.rounded_rectangle(xy, radius=r, fill=fill)
-    _draw_rounded_rect(draw, [30, 28, 170, 72], (220, 30, 30, 240), r=8)
-    draw.text((48, 38), "🔴 速報", fill=(255, 255, 255, 255), font=badge_font)
+    def _stroke_text(draw, pos, text, font, fill, stroke_width=5, stroke_fill=(0, 0, 0, 255)):
+        x, y = pos
+        for ox in range(-stroke_width, stroke_width + 1):
+            for oy in range(-stroke_width, stroke_width + 1):
+                if ox != 0 or oy != 0:
+                    draw.text((x + ox, y + oy), text, fill=stroke_fill, font=font)
+        draw.text((x, y), text, fill=fill, font=font)
 
-    # メインテキスト (大) - 影付き
-    big_font = load_font(92, bold=True)
+    # ===== 速報バッジ (左上) =====
+    badge_font = load_font(36, bold=True)
+    draw.rounded_rectangle([24, 22, 200, 78], radius=10, fill=(220, 30, 30, 245))
+    draw.text((44, 30), "BREAKING", fill=(255, 255, 255, 255), font=badge_font)
+
+    # ===== メインテキスト (超大) =====
+    # 感情語 (！？!?) で終わる部分を赤、それ以外を金色
+    big_font = load_font(140, bold=True)
     lines = wrap_text(thumbnail_text, big_font, width - 80)
-    y = 95
-    for line in lines[:2]:
-        # 影
-        for ox, oy in [(4, 4), (-2, -2)]:
-            draw.text((50 + ox, y + oy), line, fill=(0, 0, 0, 220), font=big_font)
-        draw.text((50, y), line, fill=(*COLORS["accent_gold"], 255), font=big_font)
-        y += 110
 
-    # 区切り線
-    draw.rectangle([(50, y + 8), (width - 50, y + 12)], fill=(*COLORS["accent_cyan"], 200))
-    y += 24
+    y = 110
+    for i, line in enumerate(lines[:2]):
+        # 感情語判定: 最後の行で終端が感情語なら赤
+        ends_with_emotion = any(line.endswith(e) for e in ["！", "!?", "!？", "？", "?", "終了", "革命", "崩壊"])
+        color = (255, 60, 60, 255) if (i == len(lines[:2]) - 1 and ends_with_emotion) else (*COLORS["accent_gold"], 255)
+        _stroke_text(draw, (50, y), line, big_font, color, stroke_width=6)
+        y += 160
 
-    # サブタイトル (動画タイトルから固有名詞を含む部分を表示)
-    sub_font = load_font(38)
-    sub_text = title.replace("【テック速報】", "").strip()[:55]
+    # ===== 区切り線 =====
+    draw.rectangle([(50, y + 4), (width - 50, y + 8)], fill=(*COLORS["accent_cyan"], 220))
+    y += 20
+
+    # ===== サブタイトル (タイトルの核心部分のみ) =====
+    sub_font = load_font(40, bold=True)
+    sub_text = title.replace("【テック速報】", "").strip()[:40]
     sub_lines = wrap_text(sub_text, sub_font, width - 100)
     for line in sub_lines[:2]:
-        draw.text((52, y + 2), line, fill=(0, 0, 0, 180), font=sub_font)
-        draw.text((50, y), line, fill=(*COLORS["text_white"], 240), font=sub_font)
-        y += 50
+        _stroke_text(draw, (50, y), line, sub_font, (*COLORS["text_white"], 255), stroke_width=4)
+        y += 52
 
-    # チャンネル名バー (下部)
+    # ===== チャンネル名バー (下部) =====
     bar_top = height - 72
-    draw.rectangle([(0, bar_top), (width, height)], fill=(0, 0, 0, 200))
-    draw.rectangle([(0, bar_top), (width, bar_top + 3)], fill=(*COLORS["accent_cyan"], 255))
+    draw.rectangle([(0, bar_top), (width, height)], fill=(0, 0, 0, 220))
+    draw.rectangle([(0, bar_top), (width, bar_top + 4)], fill=(*COLORS["accent_cyan"], 255))
 
-    ch_font = load_font(30, bold=True)
-    draw.text((50, bar_top + 14), "◆ テック速報", fill=(*COLORS["accent_cyan"], 255), font=ch_font)
+    ch_font = load_font(32, bold=True)
+    draw.text((50, bar_top + 12), "◆ テック速報", fill=(*COLORS["accent_cyan"], 255), font=ch_font)
 
-    date_font = load_font(26)
+    date_font = load_font(28)
     date_bbox = draw.textbbox((0, 0), date_str, font=date_font)
     date_w = date_bbox[2] - date_bbox[0]
-    draw.text((width - date_w - 50, bar_top + 18), date_str, fill=(*COLORS["text_gray"], 220), font=date_font)
+    draw.text((width - date_w - 50, bar_top + 16), date_str, fill=(*COLORS["text_gray"], 220), font=date_font)
 
     img.convert("RGB").save(output_path, "JPEG", quality=95)
     logger.info(f"サムネイル生成: {output_path}")

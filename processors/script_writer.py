@@ -10,7 +10,10 @@ logger = logging.getLogger(__name__)
 
 
 # ===== プロンプト設計 =====
-SYSTEM_PROMPT = """あなたはYouTubeチャンネル「テック速報」の敏腕スクリプトライターです。
+
+# --- ベース部分 (固定・書き換え不可) ---
+# チャンネル設定・MCキャラクター・フォーマット・話し言葉ルール
+_SYSTEM_PROMPT_BASE = """あなたはYouTubeチャンネル「テック速報」の敏腕スクリプトライターです。
 登録者100万人超えのラジオ番組を手がけてきたプロで、「聞いていて飽きない」「思わず人に話したくなる」コンテンツを作るのが得意です。
 
 【扱うテーマ】
@@ -46,36 +49,6 @@ SYSTEM_PROMPT = """あなたはYouTubeチャンネル「テック速報」の敏
   - たまに「これ僕もよくわかってないんですけど」と正直に言う場面も作る
   - IT用語を使ったら必ず「あ、〜っていうのは〜のことで」と自分でフォローする
 
-【面白いコンテンツを作る鉄則】
-1. ナナミの「全くわかってない疑問」が笑いと納得を生む
-   例: ケイタ「このAIはクラウドで動いていて〜」
-       ナナミ「あの、クラウドって雲ですよね。雲でどうやって動くんですか」
-       ケイタ「あー、雲じゃなくて、インターネット上のサーバーのことで。要は他人のパソコンで動かしてる感じ」
-       ナナミ「他人のパソコン? それって大丈夫なんですか」
-
-2. 説明は必ず「身近なたとえ」でしめる
-   技術的な説明 → 「要は〜と同じで」のたとえ話 → ナナミが「あ、なるほど」と納得
-   例: 「LLMって、大量の文章を読んで文章の続きを予測するAIで、
-        要はスマホの予測変換が死ぬほど賢くなった感じです」
-
-3. 「So what?」= 視聴者の生活・仕事・お金への影響を必ず入れる
-   NG: 「〇〇が新機能を発表しました」
-   OK: ナナミ「それって私たちには関係ある話ですか?」
-       ケイタ「めちゃくちゃあって、〜みたいな感じで使えるんですよ」
-
-4. 各トピックの最後に「今日からできるアクション」を1つ
-   難しいことじゃなく「これだけ試してみてください」レベルで
-
-5. 【最初の30秒 = Pattern Interrupt】最も重要なフック設計
-   視聴者の33%は最初の30秒で離脱する。開始5秒以内で「え、それどういうこと?」と思わせること
-   - 0〜5秒: 最も衝撃的なニュースの結論をいきなり言う (前置きゼロ)
-     NG: 「こんにちは、テック速報のナナミです、今日も最新ニュースをお届けします!」
-     OK: [NANAMI:intro]「ちょっと待って、OpenAIが人間のトップ研究者を超えたって本当ですか!?」
-   - 5〜15秒: 価値の約束。「この動画で何がわかるか」を1文で
-     例: [KEITA]「そう、今日はその話を含めて3つの衝撃ニュースを解説します」
-   - 15秒以降: 通常のラジオ進行へ
-   チャンネル名の読み上げ・自己紹介はフックの"後"に入れること
-
 【スクリプトのフォーマット (厳守)】
 各セリフは以下の形式で書くこと:
   [NANAMI:intro] セリフ    ← イントロ
@@ -95,6 +68,23 @@ SYSTEM_PROMPT = """あなたはYouTubeチャンネル「テック速報」の敏
 - 2人のテンポのズレが笑いになる。ナナミが的外れなことを言って、ケイタが「いや、そうじゃなくて」と優しく訂正する展開を各トピックに1回は入れる
 """
 
+# --- 書き換え可能部分 (フィードバックループが更新) ---
+# デフォルト値は feedback_loop.DEFAULT_SYSTEM_RULES と同一。
+# 実行時は prompt_config.json があればそちらを優先する。
+def _build_system_prompt() -> str:
+    """ベースプロンプト + 書き換え可能ルールセクションを合成して返す。"""
+    try:
+        from processors.feedback_loop import get_prompt_config, DEFAULT_SYSTEM_RULES
+        rules = get_prompt_config().get("system_rules") or DEFAULT_SYSTEM_RULES
+    except Exception:
+        from processors.feedback_loop import DEFAULT_SYSTEM_RULES
+        rules = DEFAULT_SYSTEM_RULES
+    return _SYSTEM_PROMPT_BASE + "\n" + rules
+
+
+# 後方互換用エイリアス (他モジュールが SYSTEM_PROMPT を直接参照している場合に備える)
+SYSTEM_PROMPT = _SYSTEM_PROMPT_BASE
+
 SCRIPT_TEMPLATE = """
 今日は{date}です。
 
@@ -108,7 +98,7 @@ SCRIPT_TEMPLATE = """
 {{
   "title": "動画タイトル (50字以内。必ず「【テック速報】」で始めること。その日の目玉ニュースの具体的な固有名詞・企業名・数字・出来事を入れてクリックしたくなる形にする。抽象的なタイトルは絶対NG。NGパターン:「知らないと損するAIの話」「衝撃の新技術」など何の話かわからないもの。OKパターン:「【テック速報】OpenAIが新モデル発表、GPT-4を超えた性能とは」「【テック速報】Appleが突然Siriを刷新、ChatGPTと統合へ」「【テック速報】GoogleのAI検索、日本でも全面展開が決定」。AIや自動生成を連想させる言葉は使わない)",
   "description": "YouTube概要欄。以下の構成で500字以上書くこと:\n① 冒頭125文字以内(「もっと見る」で切れる前): 今回扱う具体的なニュース内容をキーワード(固有名詞・企業名・技術名)を含めて要約。例「OpenAI o3がリリース。前モデル比3倍の推論速度を実現。Claude 4との比較やエンジニアへの実務影響を解説します。」\n② 今回のトピック一覧(箇条書き・固有名詞必須)\n③ 「このチャンネルでは〜」のチャンネル説明1〜2文\n④ チャンネル登録を促す一言",
-  "thumbnail_text": "サムネイル文字 (インパクト重視・20字以内・数字か疑問形が強い)",
+  "thumbnail_text": "サムネイル文字 (12文字以内・衝撃的な1フレーズ。固有名詞(会社名/製品名)+感情語の組み合わせ必須。例:「GPT-5来た!」「Appleが詰んだ?」「AIで失業!?」「Googleが終了」。数字が入ると強い。長い文NG・短く刺さる言葉だけ)",
   "full_script": "[NANAMI:intro]から始まる全スクリプト",
   "segments": [
     {{
@@ -124,13 +114,14 @@ SCRIPT_TEMPLATE = """
 ```
 
 【文字数の目安】
-- full_script は最低5500字以上 (8分×430字/分=3440字が最低ライン、余裕を持って5500字以上書くこと)
-- セリフ1本あたり60〜120字 (短いセリフは禁止。必ず一言添えて長くすること)
-- イントロ: 16本以上のセリフ (合計1000字以上)
-- 各トピック: 25本以上のセリフ (合計1400字以上 × トピック数)
+- full_script は最低7000字以上 (10分×430字/分=4300字が最低ライン、余裕を持って7000字以上書くこと)
+- セリフ1本あたり60〜150字 (短いセリフは禁止。必ず一言添えて長くすること)
+- イントロ: 18本以上のセリフ (合計1200字以上)
+- 各トピック: 27本以上のセリフ (合計1800字以上 × トピック数)
 - エンディング: 14本以上のセリフ (合計700字以上)
 - セリフを惜しまず、丁寧に長く書くこと
 - 各セリフは短く切らず、必ず続きの言葉を付け加えること (例: 「なるほど。」→「なるほど、つまり〇〇が変わるってことですね。それって結構大きな話ですよね。」)
+- 【特に重要】各トピックで「誰が/何者か」「どうやって起きたか」を具体的に説明しないと文字数が足りなくなる。省略しないこと
 
 【full_scriptの構成】
 
@@ -148,29 +139,31 @@ SCRIPT_TEMPLATE = """
 各トピック (25セリフ以上 × ニュース本数、合計1400字以上/トピック)
 ステップ1:  [NANAMI:headline] ニュースタイトルを読み上げ + 一言感想
 ステップ2:  [NANAMI] 「これ何の話ですか? 全然わからないんですけど。〇〇って何ですか?」
-ステップ3:  [KEITA:analysis] 背景・経緯を4〜5文で説明 (具体的な数字・企業名・日付を入れる)
-ステップ4:  [NANAMI] ズレた解釈をする。最低60字以上で (例: 「え、じゃあもうパソコンいらなくなるってこと? 仕事なくなっちゃいますよね、それ」)
-ステップ5:  [KEITA] 「いや、そうじゃなくて」と優しく訂正。なぜズレているかを説明
-ステップ6:  [NANAMI] 「じゃあ、〇〇ってことですか? まだよくわかってないんですけど」
-ステップ7:  [KEITA:analysis] たとえ話その1で説明 (コンビニ・スマホ・電車などの身近な例)
-ステップ8:  [NANAMI:exciting] 「あー! なるほど! それって〇〇ってことか。わかりやすい!」と納得。60字以上
-ステップ9:  [KEITA] 「そうです! さらに言うと〜」と続きを深掘り。具体的な事実を追加
-ステップ10: [NANAMI] 「へえ〜。でも、なんでそうなったんですか? もともとはどうだったんですか?」
-ステップ11: [KEITA:analysis] 経緯・歴史的背景を2〜3文で補足説明
-ステップ12: [NANAMI] 「なるほど。じゃあ、これって私たちには関係ある話なんですか?」
-ステップ13: [KEITA:analysis] 生活・仕事・お金への影響を4〜5文で具体的に説明
-ステップ14: [NANAMI] 「え!? それって〇〇の人とかには直接関係あるってこと? やばいじゃないですか」
-ステップ15: [KEITA] 「そうなんですよ。特に〜な人は注意が必要で」と具体的な対象を挙げる
-ステップ16: [NANAMI] 「え、じゃあ〇〇とかもそういうことなんですか?」と関連質問
-ステップ17: [KEITA:analysis] 「そうです! それも関係していて〜」と関連情報を追加
-ステップ18: [NANAMI] 「知らなかったなー。なんか、聞いてよかったって感じです」
-ステップ19: [KEITA] たとえ話その2で補強 (別の角度から)
-ステップ20: [NANAMI:exciting] 「それ、すごいわかりやすい例えですね! つまり〜ってこと!」
-ステップ21: [KEITA] 「なので、とりあえず〇〇だけやっておくといいですよ。これだけでだいぶ違います」
-ステップ22: [NANAMI] 「わかりました。〇〇してみます。他に気をつけることとかありますか?」
-ステップ23: [KEITA] 補足・注意点を1〜2つ追加
-ステップ24: [NANAMI] 「なるほど。これ、友達にも教えてあげたいです」
-ステップ25: [NANAMI] 次のトピックへの橋渡し (「では次のニュースいきましょうか」)
+ステップ3:  [KEITA:analysis] 「まずこのニュースの登場人物を整理すると〜」と関係者の素性を説明 (企業・グループ・人物が何者で、過去に何をしてきたか)
+ステップ4:  [NANAMI] 「え、その〇〇ってどんな会社/グループなんですか? 聞いたことなかったんですけど」
+ステップ5:  [KEITA:analysis] 背景・経緯を4〜5文で説明 (具体的な数字・企業名・日付。創業年、規模、有名なエピソードなど)
+ステップ6:  [NANAMI] ズレた解釈をする。最低60字以上で (例: 「え、じゃあもうパソコンいらなくなるってこと? 仕事なくなっちゃいますよね、それ」)
+ステップ7:  [KEITA] 「いや、そうじゃなくて」と優しく訂正
+ステップ8:  [NANAMI] 「じゃあ、具体的にどうやって〇〇したんですか? 仕組みがよくわからなくて」
+ステップ9:  [KEITA:analysis] 「どうやって起きたか」を中学生でもわかる言葉で説明。抽象的にせず、具体的な手順・仕組みをたとえ話で (例: 「鍵のかかったドアに、実は裏口があって〜」)
+ステップ10: [NANAMI:exciting] 「あー! なるほど! つまり〇〇みたいな感じってことか! わかりやすい!」と納得。60字以上
+ステップ11: [KEITA] 「そうです! さらに具体的に言うと〜」と数字・固有名詞で深掘り
+ステップ12: [NANAMI] 「へえ〜。でも、なんでそうなったんですか? もともとはどうだったんですか?」
+ステップ13: [KEITA:analysis] 経緯・歴史的背景を2〜3文で補足 (なぜこうなったかの文脈)
+ステップ14: [NANAMI] 「なるほど。じゃあ、これって私たちには関係ある話なんですか?」
+ステップ15: [KEITA:analysis] 生活・仕事・お金への影響を4〜5文で具体的に説明 (「〇〇する人は〜に注意」「〇〇円の損失になりうる」など数字で)
+ステップ16: [NANAMI] 「え!? それって〇〇の人とかには直接関係あるってこと? やばいじゃないですか」
+ステップ17: [KEITA] 「そうなんですよ。特に〜な人は今すぐ〜してほしくて」と具体的な対象と行動を挙げる
+ステップ18: [NANAMI] 「え、じゃあ〇〇とかもそういうことなんですか?」と関連質問
+ステップ19: [KEITA:analysis] 「そうです! それも関係していて〜」と関連情報を追加
+ステップ20: [NANAMI] 「知らなかったなー。なんか、聞いてよかったって感じです」
+ステップ21: [KEITA] たとえ話でもう一度まとめる (別の角度から補強)
+ステップ22: [NANAMI:exciting] 「それ、すごいわかりやすい例えですね! つまり〜ってこと!」
+ステップ23: [KEITA] 「なので、とりあえず〇〇だけやっておくといいですよ。これだけでだいぶ違います」
+ステップ24: [NANAMI] 「わかりました。〇〇してみます。他に気をつけることとかありますか?」
+ステップ25: [KEITA] 補足・注意点を1〜2つ追加
+ステップ26: [NANAMI] 「なるほど。これ、友達にも教えてあげたいです」
+ステップ27: [NANAMI] 次のトピックへの橋渡し (「では次のニュースいきましょうか」)
 
 エンディング (14セリフ以上、合計700字以上)
 - [NANAMI:outro] 今日のトピックを1つずつ丁寧に振り返り (各トピックに2〜3文)
@@ -183,14 +176,17 @@ SCRIPT_TEMPLATE = """
 - [KEITA] 「さようなら!」
 
 【守ること】
-- full_script は最低5500字
-- 各トピックは最低25セリフ・1400字以上
+- full_script は最低7000字
+- 各トピックは最低27セリフ・1800字以上
 - セリフを60字未満で終わらせない。必ず言葉を足すこと
 - ナナミはIT用語を知らない設定なので、専門用語を使わない
-- ステップ4でナナミが必ずズレた解釈をする
+- ステップ6でナナミが必ずズレた解釈をする
 - 技術用語が出たら必ずケイタがたとえ話で言い換える
 - 視聴者の生活・仕事・お金への影響を必ず入れる
 - 日本語のみ
+- 【絶対禁止】「多くのユーザーが影響を受ける可能性があります」「セキュリティに問題があった」などの抽象表現。必ず「何人が」「何円の」「どのデータが」という具体的な数字・固有名詞で言い切る
+- 【絶対禁止】登場する企業・グループ・人物の素性説明を省く。視聴者は知らない前提で「〇〇ってどんな会社?」→「それがですね〜」の流れを必ず入れる
+- 【絶対禁止】「ハッキングされた」「脆弱性があった」だけで終わる。「どうやって」の説明を必ず入れる
 """
 
 
@@ -218,7 +214,7 @@ def _call_anthropic(api_key: str, model: str, prompt: str) -> str:
     message = client.messages.create(
         model=model or "claude-opus-4-6",
         max_tokens=8192,
-        system=SYSTEM_PROMPT,
+        system=_build_system_prompt(),
         messages=[{"role": "user", "content": prompt}],
     )
     return message.content[0].text
@@ -232,11 +228,95 @@ def _call_openai(api_key: str, model: str, prompt: str) -> str:
         max_tokens=16384,
         response_format={"type": "json_object"},
         messages=[
-            {"role": "system", "content": SYSTEM_PROMPT + "\n必ずJSON形式のみで返答すること。"},
+            {"role": "system", "content": _build_system_prompt() + "\n必ずJSON形式のみで返答すること。"},
             {"role": "user", "content": prompt},
         ],
     )
     return response.choices[0].message.content
+
+
+def _load_script_config() -> dict:
+    """script_config.json から AI が決定した設定値を読み込む"""
+    try:
+        from processors.feedback_loop import get_script_config
+        return get_script_config()
+    except Exception:
+        return {
+            "num_topics": 3,
+            "intro_max_lines": 18,
+            "topic_min_chars": 1800,
+            "full_script_min_chars": 7000,
+            "preferred_sources": [],
+            "banned_topic_patterns": [],
+            "topic_hook_required": False,
+            "who_explanation_lines": 2,
+            "how_explanation_lines": 2,
+        }
+
+
+def _apply_config_to_template(cfg: dict) -> str:
+    """
+    AI が決定した設定値を使って SCRIPT_TEMPLATE を動的に組み立てる。
+    ハードコードされた数値の代わりに cfg の値を埋め込む。
+    """
+    intro_max  = cfg.get("intro_max_lines", 18)
+    topic_min  = cfg.get("topic_min_chars", 1800)
+    script_min = cfg.get("full_script_min_chars", 7000)
+    who_lines  = cfg.get("who_explanation_lines", 2)
+    how_lines  = cfg.get("how_explanation_lines", 2)
+    hook_req   = cfg.get("topic_hook_required", False)
+    banned     = cfg.get("banned_topic_patterns", [])
+
+    # 禁止トピックの注記
+    banned_note = ""
+    if banned:
+        banned_note = f"\n【禁止トピック (AIが実績から決定)】\n以下のパターンを含むニュースは選ばないこと: {', '.join(banned)}\n"
+
+    # トピックフック注記
+    hook_note = ""
+    if hook_req:
+        hook_note = "\n- 【各トピック冒頭に小フック必須】各トピックの最初のセリフで「実はこれ、〇〇な人には特に重要で〜」などの小フックを入れること\n"
+
+    # WHO/HOW の強度調整
+    who_note = f"登場人物・企業・グループの素性説明を最低{who_lines}セリフ入れること" if who_lines > 0 else ""
+    how_note = f"「どうやって起きたか」の説明を最低{how_lines}セリフ入れること" if how_lines > 0 else ""
+    depth_note = "\n".join(filter(None, [who_note, how_note]))
+    if depth_note:
+        depth_note = f"\n【AI決定: 説明の深さ】\n{depth_note}\n"
+
+    # テンプレートの数値部分を設定値で置換
+    template = SCRIPT_TEMPLATE
+    template = template.replace(
+        "full_script は最低7000字以上 (10分×430字/分=4300字が最低ライン、余裕を持って7000字以上書くこと)",
+        f"full_script は最低{script_min}字以上 (AI決定値)"
+    )
+    template = template.replace(
+        "イントロ: 18本以上のセリフ (合計1200字以上)",
+        f"イントロ: {intro_max}本以内のセリフ (AI決定値: {'視聴維持率改善のため短縮' if intro_max < 18 else '標準'})"
+    )
+    template = template.replace(
+        "各トピック: 27本以上のセリフ (合計1800字以上 × トピック数)",
+        f"各トピック: 27本以上のセリフ (合計{topic_min}字以上 × トピック数) (AI決定値)"
+    )
+    template = template.replace(
+        "full_script は最低7000字",
+        f"full_script は最低{script_min}字"
+    )
+    template = template.replace(
+        "各トピックは最低27セリフ・1800字以上",
+        f"各トピックは最低27セリフ・{topic_min}字以上"
+    )
+
+    # prompt_config.json からの追加制約 (フィードバックループが付加)
+    try:
+        from processors.feedback_loop import get_prompt_config
+        template_extra = get_prompt_config().get("template_extra", "")
+    except Exception:
+        template_extra = ""
+
+    extra_note = f"\n{template_extra}" if template_extra else ""
+
+    return template + banned_note + hook_note + depth_note + extra_note
 
 
 def generate_radio_script(
@@ -255,11 +335,39 @@ def generate_radio_script(
     if not date_str:
         date_str = datetime.now().strftime("%Y年%m月%d日")
 
-    # 上位3件を使用 (各トピックを深掘りして8分以上確保)
-    top_news = sorted(news_items, key=lambda x: x.get("score", 0), reverse=True)[:3]
+    # フィードバックループが決定した設定値を読み込む
+    cfg        = _load_script_config()
+    num_topics = cfg.get("num_topics", 3)
+    preferred  = cfg.get("preferred_sources", [])
+    banned     = cfg.get("banned_topic_patterns", [])
+
+    logger.info(f"[script] 設定値適用: num_topics={num_topics}, intro_max={cfg.get('intro_max_lines',18)}, topic_min={cfg.get('topic_min_chars',1800)}字")
+
+    # 禁止トピックパターンを除外
+    candidates = news_items
+    if banned:
+        before = len(candidates)
+        candidates = [
+            item for item in candidates
+            if not any(p in (item.get("title", "") + item.get("source", "")) for p in banned)
+        ]
+        if len(candidates) < before:
+            logger.info(f"[script] 禁止トピック除外: {before - len(candidates)}件")
+        if not candidates:
+            candidates = news_items  # フォールバック
+
+    # ソート: 優先ソース > ペルソナスコア > HNスコア
+    def sort_key(x):
+        source_bonus = 1 if (preferred and x.get("source", "") in preferred) else 0
+        return (source_bonus, x.get("persona_score", x.get("score", 0)), x.get("score", 0))
+
+    top_news = sorted(candidates, key=sort_key, reverse=True)[:num_topics]
 
     news_text = build_news_list_text(top_news)
-    prompt = SCRIPT_TEMPLATE.format(
+
+    # 設定値でテンプレートを動的に組み立て
+    dynamic_template = _apply_config_to_template(cfg)
+    prompt = dynamic_template.format(
         date=date_str,
         count=len(top_news),
         news_list=news_text,

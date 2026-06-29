@@ -21,6 +21,9 @@ from fetchers.reddit_fetcher import fetch_reddit_trending
 from fetchers.rss_fetcher import fetch_rss_news, fetch_twitter_alternatives
 from fetchers.twitter_fetcher import fetch_twitter_trends
 from processors.summarizer import enrich_news
+from processors.news_dedup import filter_news as _dedup_filter, mark_used as _dedup_mark
+from processors.persona_filter import filter_by_persona as _persona_filter
+from processors.feedback_loop import log_upload as _log_upload, run_feedback as _run_feedback
 from processors.script_writer import generate_radio_script, get_full_script_text
 from generators.tts_generator import generate_audio
 from generators.video_generator import generate_video, create_thumbnail
@@ -173,12 +176,28 @@ def run_pipeline(
         result["error"] = "ニュース取得失敗"
         return result
 
-    # ===== STEP 2: 記事本文を取得してエンリッチ =====
-    logger.info("\n[STEP 2] 記事本文取得")
+    # ===== STEP 2: ペルソナフィルタリング =====
+    # タイトルだけで先にAIスコアリング → 高スコア順に並び替え
+    # 必要なら補完フィードも自動取得
+    logger.info("\n[STEP 2] ペルソナフィルタリング")
+    news_items = _persona_filter(
+        news_items,
+        api_key=config.anthropic_api_key,
+        provider=config.ai_provider,
+        model="",  # haiku固定 (persona_filter内で指定)
+        openai_api_key=config.openai_api_key,
+    )
+
+    # ===== STEP 3: 記事本文を取得してエンリッチ =====
+    # ペルソナスコア上位から本文を取得するため、順序をSTEP2の後に移動
+    logger.info("\n[STEP 3] 記事本文取得")
     news_items = enrich_news(news_items, max_items=10)
 
-    # ===== STEP 3: AI スクリプト生成 =====
-    logger.info("\n[STEP 3] AIスクリプト生成")
+    # 重複防止: 過去7日のURL / 過去14日の類似トピックを除外
+    news_items = _dedup_filter(news_items, pipeline="long")
+
+    # ===== STEP 4: AI スクリプト生成 =====
+    logger.info("\n[STEP 4] AIスクリプト生成")
     if not config.anthropic_api_key:
         logger.error("ANTHROPIC_API_KEY が設定されていません")
         result["status"] = "failed"
@@ -203,8 +222,8 @@ def run_pipeline(
     result["title"] = script_data.get("title", "")
     result["script_path"] = script_path
 
-    # ===== STEP 4: 音声合成 =====
-    logger.info("\n[STEP 4] 音声合成 (edge-tts)")
+    # ===== STEP 5: 音声合成 =====
+    logger.info("\n[STEP 5] 音声合成 (edge-tts)")
     full_text = get_full_script_text(script_data)
     audio_path = os.path.join(output_dir, "narration.mp3")
 
@@ -230,8 +249,8 @@ def run_pipeline(
     except Exception:
         chapters = None
 
-    # ===== STEP 5: サムネイル生成 =====
-    logger.info("\n[STEP 5] サムネイル生成")
+    # ===== STEP 6: サムネイル生成 =====
+    logger.info("\n[STEP 6] サムネイル生成")
     thumbnail_path = os.path.join(output_dir, "thumbnail.jpg")
     create_thumbnail(
         script_data=script_data,
@@ -241,8 +260,8 @@ def run_pipeline(
     )
     result["thumbnail_path"] = thumbnail_path
 
-    # ===== STEP 6: 動画生成 =====
-    logger.info("\n[STEP 6] 動画生成")
+    # ===== STEP 7: 動画生成 =====
+    logger.info("\n[STEP 7] 動画生成")
     video_path = os.path.join(output_dir, f"radio_{date_key}.mp4")
 
     # BGM (assets/bgm.mp3 があれば使用)
@@ -262,9 +281,9 @@ def run_pipeline(
     )
     result["video_path"] = video_path
 
-    # ===== STEP 7: YouTube アップロード =====
+    # ===== STEP 8: YouTube アップロード =====
     if not skip_upload:
-        logger.info("\n[STEP 7] YouTubeアップロード")
+        logger.info("\n[STEP 8] YouTubeアップロード")
 
         upload_func = simulate_upload if simulate else upload_video
 
@@ -284,13 +303,27 @@ def run_pipeline(
         result["youtube"] = upload_result
         main_video_url = upload_result.get("url", "")
         logger.info(f"YouTube URL: {main_video_url}")
+
+        # フィードバックループ用: アップロード情報を記録
+        if upload_result.get("video_id") and upload_result.get("video_id") != "SIMULATED_ID_12345":
+            _top_persona_score = sum(
+                item.get("persona_score", 5) for item in news_items[:3]
+            ) / min(3, len(news_items))
+            _used_headlines = [seg.get("headline", "") for seg in script_data.get("segments", [])]
+            _log_upload(
+                video_id=upload_result["video_id"],
+                title=script_data.get("title", ""),
+                persona_score=_top_persona_score,
+                pipeline="long",
+                segments=_used_headlines,
+            )
     else:
         main_video_url = ""
-        logger.info("\n[STEP 7] YouTubeアップロード スキップ")
+        logger.info("\n[STEP 8] YouTubeアップロード スキップ")
 
-    # ===== STEP 8: Podcast (Spotify) アップロード =====
+    # ===== STEP 9: Podcast (Spotify) アップロード =====
     if config.podcast_enabled and config.r2_access_key_id:
-        logger.info("\n[STEP 8] Podcast アップロード (Spotify for Podcasters)")
+        logger.info("\n[STEP 9] Podcast アップロード (Spotify for Podcasters)")
         try:
             podcast_result = upload_podcast_episode(
                 audio_path=audio_path,
@@ -312,9 +345,9 @@ def run_pipeline(
         except Exception as e:
             logger.error(f"Podcast アップロード失敗 (メイン動画には影響なし): {e}")
 
-    # ===== STEP 9: Shorts 生成 & アップロード =====
+    # ===== STEP 10: Shorts 生成 & アップロード =====
     if config.generate_shorts:
-        logger.info("\n[STEP 9] Shorts 生成")
+        logger.info("\n[STEP 10] Shorts 生成")
         try:
             # スクリプト生成
             shorts_data = generate_shorts_script(
@@ -335,12 +368,14 @@ def run_pipeline(
 
             # 動画生成
             shorts_video_path = os.path.join(output_dir, f"shorts_{date_key}.mp4")
+            _shorts_bgm = bgm_path if bgm_path else None
             generate_shorts_video(
                 shorts_data=shorts_data,
                 audio_path=shorts_audio_path,
                 output_path=shorts_video_path,
                 fal_api_key=config.fal_api_key or None,
                 pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+                bgm_path=_shorts_bgm,
             )
             result["shorts_video_path"] = shorts_video_path
             logger.info(f"Shorts 動画: {shorts_video_path}")
@@ -367,6 +402,17 @@ def run_pipeline(
                 result["shorts_youtube"] = shorts_upload
                 logger.info(f"Shorts YouTube URL: {shorts_upload.get('url', '')}")
 
+                # フィードバックループ用: Shorts アップロード情報を記録
+                if shorts_upload.get("video_id") and shorts_upload.get("video_id") != "SIMULATED_ID_12345":
+                    _shorts_persona = news_items[0].get("persona_score", 5) if news_items else 5
+                    _log_upload(
+                        video_id=shorts_upload["video_id"],
+                        title=shorts_data.get("shorts_title", ""),
+                        persona_score=_shorts_persona,
+                        pipeline="shorts",
+                        segments=[shorts_data.get("shorts_hook", "")],
+                    )
+
                 # Shorts にメイン動画への誘導コメントを投稿
                 if main_video_url and not simulate:
                     shorts_video_id = shorts_upload.get("video_id", "")
@@ -380,6 +426,11 @@ def run_pipeline(
 
         except Exception as e:
             logger.error(f"Shorts 生成失敗 (メイン動画には影響なし): {e}")
+
+    # ===== 使用済みニュース・トピックを記録 =====
+    _top_news = sorted(news_items, key=lambda x: x.get("score", 0), reverse=True)[:3]
+    _used_headlines = [seg.get("headline", "") for seg in script_data.get("segments", [])]
+    _dedup_mark(_top_news, _used_headlines, pipeline="long")
 
     # ===== エピソードカウンターを更新 =====
     with open("episode_counter.json", "w") as f:
@@ -431,12 +482,22 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
         result["error"] = "ニュース取得失敗"
         return result
 
-    # ── 2. エンリッチ ──
-    logger.info("\n[STEP 2] 記事本文取得")
+    # ── 2. ペルソナフィルタリング ──
+    logger.info("\n[STEP 2] ペルソナフィルタリング")
+    news_items = _persona_filter(
+        news_items,
+        api_key=config.anthropic_api_key,
+        provider=config.ai_provider,
+        model="",
+        openai_api_key=config.openai_api_key,
+    )
+
+    # ── 3. エンリッチ ──
+    logger.info("\n[STEP 3] 記事本文取得")
     news_items = enrich_news(news_items, max_items=5)
 
-    # ── 3. Shorts スクリプト生成 ──
-    logger.info("\n[STEP 3] Shorts スクリプト生成")
+    # ── 4. Shorts スクリプト生成 ──
+    logger.info("\n[STEP 4] Shorts スクリプト生成")
     shorts_data = generate_shorts_from_news(
         news_items=news_items,
         api_key=config.anthropic_api_key,
@@ -445,8 +506,8 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
         openai_api_key=config.openai_api_key,
     )
 
-    # ── 4. 音声合成 ──
-    logger.info("\n[STEP 4] 音声合成")
+    # ── 5. 音声合成 ──
+    logger.info("\n[STEP 5] 音声合成")
     audio_path = os.path.join(output_dir, "shorts_narration.mp3")
     generate_audio(
         full_text=f"[NANAMI:intro] {shorts_data['shorts_script']}",
@@ -454,21 +515,23 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
         rate_offset=30,
     )
 
-    # ── 5. Shorts 動画生成 ──
-    logger.info("\n[STEP 5] Shorts 動画生成")
+    # ── 6. Shorts 動画生成 ──
+    logger.info("\n[STEP 6] Shorts 動画生成")
     video_path = os.path.join(output_dir, f"shorts_{date_key}.mp4")
+    _bgm_path = os.path.join(config.assets_dir, "bgm.mp3")
     generate_shorts_video(
         shorts_data=shorts_data,
         audio_path=audio_path,
         output_path=video_path,
         fal_api_key=config.fal_api_key or None,
         pexels_api_key=os.environ.get("PEXELS_API_KEY"),
+        bgm_path=_bgm_path if os.path.exists(_bgm_path) else None,
     )
     result["shorts_video_path"] = video_path
 
-    # ── 6. YouTube アップロード ──
+    # ── 7. YouTube アップロード ──
     if not skip_upload:
-        logger.info("\n[STEP 6] YouTube アップロード")
+        logger.info("\n[STEP 7] YouTube アップロード")
         upload_func = simulate_upload if simulate else upload_video
         title  = shorts_data["shorts_title"][:45] + " #Shorts"
         hook   = shorts_data.get("shorts_hook", "")
@@ -489,6 +552,17 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
         result["shorts_youtube"] = upload_result
         logger.info(f"Shorts URL: {upload_result.get('url', '')}")
 
+        # フィードバックループ用: Shorts アップロード情報を記録
+        if upload_result.get("video_id") and upload_result.get("video_id") != "SIMULATED_ID_12345":
+            _shorts_persona = news_items[0].get("persona_score", 5) if news_items else 5
+            _log_upload(
+                video_id=upload_result["video_id"],
+                title=shorts_data.get("shorts_title", ""),
+                persona_score=_shorts_persona,
+                pipeline="shorts",
+                segments=[shorts_data.get("shorts_hook", "")],
+            )
+
     result["status"] = "success"
     logger.info(f"\n{'='*50}")
     logger.info(f"  Shorts 完了！")
@@ -499,14 +573,38 @@ def run_shorts_pipeline(simulate: bool = False, skip_upload: bool = False) -> di
     return result
 
 
+def run_feedback_pipeline():
+    """
+    フィードバックループを実行。
+    - 48時間以上経過した動画の YouTube Analytics を取得
+    - AI がペルソナ定義を分析・改善
+    - 次回以降のスコアリングに自動反映
+    """
+    logger.info("=" * 50)
+    logger.info("  フィードバックループ実行")
+    logger.info("=" * 50)
+    _run_feedback(
+        api_key=config.anthropic_api_key,
+        provider=config.ai_provider,
+        client_secrets_file=config.youtube_client_secrets_file,
+        openai_api_key=config.openai_api_key,
+    )
+    logger.info("フィードバックループ完了")
+
+
 def main():
     parser = argparse.ArgumentParser(description="AIラジオニュース自動生成・YouTube投稿")
-    parser.add_argument("--simulate", action="store_true", help="YouTubeアップロードをシミュレート")
-    parser.add_argument("--skip-upload", action="store_true", help="アップロードをスキップ")
-    parser.add_argument("--output-dir", type=str, help="出力ディレクトリ")
-    parser.add_argument("--episode", type=int, help="エピソード番号")
-    parser.add_argument("--shorts", action="store_true", help="Shorts動画のみ生成・投稿 (メイン動画はスキップ)")
+    parser.add_argument("--simulate",   action="store_true", help="YouTubeアップロードをシミュレート")
+    parser.add_argument("--skip-upload",action="store_true", help="アップロードをスキップ")
+    parser.add_argument("--output-dir", type=str,            help="出力ディレクトリ")
+    parser.add_argument("--episode",    type=int,            help="エピソード番号")
+    parser.add_argument("--shorts",     action="store_true", help="Shorts動画のみ生成・投稿 (メイン動画はスキップ)")
+    parser.add_argument("--feedback",   action="store_true", help="フィードバックループを実行してペルソナ定義を改善")
     args = parser.parse_args()
+
+    if args.feedback:
+        run_feedback_pipeline()
+        sys.exit(0)
 
     if args.shorts:
         result = run_shorts_pipeline(

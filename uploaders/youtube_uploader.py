@@ -14,7 +14,8 @@ logger = logging.getLogger(__name__)
 # Google APIのスコープ
 SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.force-ssl",  # コメント投稿用
+    "https://www.googleapis.com/auth/youtube.force-ssl",   # コメント投稿用
+    "https://www.googleapis.com/auth/yt-analytics.readonly",  # Analytics取得用
 ]
 API_SERVICE_NAME = "youtube"
 API_VERSION = "v3"
